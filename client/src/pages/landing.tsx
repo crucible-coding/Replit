@@ -252,10 +252,14 @@ export default function Landing() {
               The first 3 people to complete ALL 30 challenges with 90%+ AI scores become Crucible developers.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto mb-8">
-              <div className="bg-black/20 rounded-xl p-6 border border-amber-500/20">
-                <div className="text-3xl mb-2">🥇</div>
+              <div className="bg-black/20 rounded-xl p-6 border border-amber-500/20 relative overflow-visible">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                  <Badge className="bg-green-500 text-white px-3 font-bold">$5,000 CASH</Badge>
+                </div>
+                <div className="text-3xl mb-2 mt-2">🥇</div>
                 <h4 className="font-bold text-lg text-amber-400">1st Place</h4>
                 <p className="text-muted-foreground text-sm">Lead Developer</p>
+                <p className="text-green-400 font-bold text-sm mt-1">+ $5,000 Prize</p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
                 <div className="text-3xl mb-2">🥈</div>
