@@ -12,6 +12,7 @@ import ChallengeDetail from "@/pages/challenge-detail";
 import Leaderboard from "@/pages/leaderboard";
 import Profile from "@/pages/profile";
 import Review from "@/pages/review";
+import Pricing from "@/pages/pricing";
 import NotFound from "@/pages/not-found";
 
 // Protected Route Wrapper
@@ -54,6 +55,7 @@ function Router() {
       <Route path="/review">
         <ProtectedRoute component={Review} />
       </Route>
+      <Route path="/pricing" component={Pricing} />
 
       {/* Fallback */}
       <Route component={NotFound} />

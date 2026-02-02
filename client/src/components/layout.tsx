@@ -8,7 +8,8 @@ import {
   LogOut, 
   ShieldCheck,
   Menu,
-  X
+  X,
+  Crown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -60,7 +61,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Dashboard</Link>
                 <Link href="/leaderboard" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Leaderboard</Link>
                 <Link href="/profile" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Profile</Link>
-                <Link href="/review" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Review</Link>
+                
+                <Link href="/pricing">
+                  <Button size="sm" className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold">
+                    <Crown className="w-4 h-4 mr-1" /> Upgrade
+                  </Button>
+                </Link>
                 
                 <div className="h-6 w-px bg-white/10 mx-2" />
                 
@@ -113,7 +119,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <NavLink href="/dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
                   <NavLink href="/leaderboard" icon={Trophy}>Leaderboard</NavLink>
                   <NavLink href="/profile" icon={User}>Profile</NavLink>
-                  <NavLink href="/review" icon={ShieldCheck}>Review</NavLink>
+                  <NavLink href="/pricing" icon={Crown}>Upgrade to Pro</NavLink>
                 </nav>
 
                 {user ? (
