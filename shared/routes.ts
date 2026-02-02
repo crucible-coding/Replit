@@ -113,3 +113,4 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 // ============================================
 export type ChallengeInput = z.infer<typeof api.challenges.create.input>;
 export type SubmissionInput = z.infer<typeof api.submissions.create.input>;
+export type CreateChallengeRequest = z.infer<typeof api.challenges.create.input>;
