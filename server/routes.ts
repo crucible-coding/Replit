@@ -198,16 +198,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       return res.status(404).json({ message: "Challenge not found" });
     }
     
-    // Check premium access
-    if (challenge.isPremium) {
-      const tier = await storage.getUserSubscriptionTier(req.user.claims.sub);
-      if (tier === 'free') {
-        return res.status(403).json({ 
-          message: "Premium challenge - upgrade to access",
-          isPremium: true 
-        });
-      }
-    }
+    // Always return challenge data - frontend handles premium paywall display
     res.json(challenge);
   });
 

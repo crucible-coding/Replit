@@ -14,6 +14,7 @@ import Profile from "@/pages/profile";
 import Review from "@/pages/review";
 import Pricing from "@/pages/pricing";
 import Referral from "@/pages/referral";
+import Investors from "@/pages/investors";
 import NotFound from "@/pages/not-found";
 
 // Protected Route Wrapper
@@ -57,6 +58,7 @@ function Router() {
         <ProtectedRoute component={Review} />
       </Route>
       <Route path="/pricing" component={Pricing} />
+      <Route path="/investors" component={Investors} />
       <Route path="/referral">
         <ProtectedRoute component={Referral} />
       </Route>
