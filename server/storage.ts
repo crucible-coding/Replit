@@ -7,7 +7,7 @@ export interface IStorage {
   getChallenge(id: number): Promise<Challenge | undefined>;
   createChallenge(challenge: InsertChallenge): Promise<Challenge>;
   getSubmissions(): Promise<Submission[]>;
-  getSubmissionsByUser(userId: string): Promise<Submission[]>;
+  getSubmissionsByUser(userId: string): Promise<(Submission & { challenge: Challenge | null })[]>;
   getSubmissionWithChallenge(id: number): Promise<(Submission & { challenge: Challenge | null }) | undefined>;
   createSubmission(submission: InsertSubmission): Promise<Submission>;
   updateSubmission(id: number, data: Partial<Submission>): Promise<Submission | undefined>;
@@ -34,8 +34,14 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(submissions).orderBy(desc(submissions.createdAt));
   }
 
-  async getSubmissionsByUser(userId: string): Promise<Submission[]> {
-    return await db.select().from(submissions).where(eq(submissions.userId, userId)).orderBy(desc(submissions.createdAt));
+  async getSubmissionsByUser(userId: string): Promise<(Submission & { challenge: Challenge | null })[]> {
+    const userSubmissions = await db.select().from(submissions).where(eq(submissions.userId, userId)).orderBy(desc(submissions.createdAt));
+    const allChallenges = await db.select().from(challenges);
+    const challengeMap = new Map(allChallenges.map(c => [c.id, c]));
+    return userSubmissions.map(sub => ({
+      ...sub,
+      challenge: challengeMap.get(sub.challengeId) || null
+    }));
   }
 
   async getSubmissionWithChallenge(id: number): Promise<(Submission & { challenge: Challenge | null }) | undefined> {

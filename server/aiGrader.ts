@@ -50,7 +50,7 @@ Grade this submission.`
       }
     ],
     response_format: { type: "json_object" },
-    max_tokens: 500
+    max_completion_tokens: 500
   });
 
   try {

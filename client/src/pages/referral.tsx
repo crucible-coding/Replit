@@ -26,11 +26,20 @@ export default function Referral() {
 
   const generateCode = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/user/referral/generate', 'POST');
+      const response = await apiRequest('/api/user/referral/generate', 'POST');
+      return response;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/user/referral'] });
       toast({ title: "Referral code generated!", description: "Share it with your friends." });
+    },
+    onError: (error: any) => {
+      console.error("Failed to generate referral code:", error);
+      toast({ 
+        title: "Error", 
+        description: "Failed to generate referral code. Please try again.",
+        variant: "destructive"
+      });
     }
   });
 
