@@ -9,11 +9,61 @@ import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
 import { users } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import crypto from "crypto";
+
+function generateReferralCode(): string {
+  return crypto.randomBytes(4).toString('hex').toUpperCase();
+}
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await setupAuth(app);
   registerAuthRoutes(app);
+
+  // Referral routes
+  app.get("/api/user/referral", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    res.json({
+      referralCode: user?.referralCode || null,
+      referralCount: parseInt(user?.referralCount || "0"),
+      referralCredits: parseInt(user?.referralCredits || "0")
+    });
+  });
+
+  app.post("/api/user/referral/generate", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    
+    if (user?.referralCode) {
+      return res.json({ referralCode: user.referralCode });
+    }
+
+    const code = generateReferralCode();
+    await db.update(users).set({ referralCode: code }).where(eq(users.id, userId));
+    res.json({ referralCode: code });
+  });
+
+  app.post("/api/user/referral/apply", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { code } = req.body;
+    
+    if (!code) return res.status(400).json({ error: "Referral code required" });
+    
+    const [referrer] = await db.select().from(users).where(eq(users.referralCode, code));
+    if (!referrer) return res.status(404).json({ error: "Invalid referral code" });
+    if (referrer.id === userId) return res.status(400).json({ error: "Cannot use your own code" });
+    
+    const [currentUser] = await db.select().from(users).where(eq(users.id, userId));
+    if (currentUser?.referredBy) return res.status(400).json({ error: "Already used a referral" });
+    
+    await db.update(users).set({ referredBy: referrer.id }).where(eq(users.id, userId));
+    await db.update(users).set({ 
+      referralCount: sql`COALESCE(referral_count::int, 0) + 1`
+    }).where(eq(users.id, referrer.id));
+    
+    res.json({ success: true, referrerName: referrer.firstName });
+  });
 
   // Stripe publishable key
   app.get("/api/stripe/publishable-key", async (req, res) => {

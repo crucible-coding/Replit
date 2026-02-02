@@ -6,10 +6,10 @@ import {
   Trophy, 
   User, 
   LogOut, 
-  ShieldCheck,
   Menu,
   X,
-  Crown
+  Crown,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -118,6 +118,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <nav className="flex flex-col gap-2">
                   <NavLink href="/dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
                   <NavLink href="/leaderboard" icon={Trophy}>Leaderboard</NavLink>
+                  <NavLink href="/referral" icon={Users}>Invite Friends</NavLink>
                   <NavLink href="/profile" icon={User}>Profile</NavLink>
                   <NavLink href="/pricing" icon={Crown}>Upgrade to Pro</NavLink>
                 </nav>

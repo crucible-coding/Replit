@@ -23,6 +23,10 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
+  referralCode: varchar("referral_code").unique(),
+  referredBy: varchar("referred_by"),
+  referralCount: varchar("referral_count").default("0"),
+  referralCredits: varchar("referral_credits").default("0"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

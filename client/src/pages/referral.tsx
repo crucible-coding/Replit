@@ -1,0 +1,269 @@
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket } from "lucide-react";
+import { motion } from "framer-motion";
+import { useState } from "react";
+
+export default function Referral() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  const { data: referralData } = useQuery<{ 
+    referralCode: string; 
+    referralCount: number; 
+    referralCredits: number;
+  }>({
+    queryKey: ['/api/user/referral'],
+  });
+
+  const generateCode = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/user/referral/generate', 'POST');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/user/referral'] });
+      toast({ title: "Referral code generated!", description: "Share it with your friends." });
+    }
+  });
+
+  const referralLink = referralData?.referralCode 
+    ? `${window.location.origin}?ref=${referralData.referralCode}`
+    : null;
+
+  const copyLink = () => {
+    if (referralLink) {
+      navigator.clipboard.writeText(referralLink);
+      setCopied(true);
+      toast({ title: "Copied!", description: "Referral link copied to clipboard" });
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const shareLink = async () => {
+    if (referralLink && navigator.share) {
+      try {
+        await navigator.share({
+          title: "Join Crucible - Code with the Elite",
+          text: "Who needs college when you got Crucible? Join me and prove your coding skills with the real ones.",
+          url: referralLink
+        });
+      } catch (e) {
+        copyLink();
+      }
+    } else {
+      copyLink();
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="container mx-auto px-4 py-12 max-w-4xl">
+        {/* Hero */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <Badge className="mb-4 bg-amber-500/10 text-amber-500 border-amber-500/20">
+            <Users className="w-3 h-3 mr-1" /> Referral Program
+          </Badge>
+          <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
+            Bring the <span className="text-primary">Real Ones</span> In
+          </h1>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Who needs college when you got Crucible? Invite your friends to code with the elite and earn rewards.
+          </p>
+        </motion.div>
+
+        {/* Value Props */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Card className="p-6 bg-card border-white/10 text-center h-full">
+              <GraduationCap className="w-10 h-10 text-primary mx-auto mb-4" />
+              <h3 className="font-bold text-lg mb-2">Skip the Degree</h3>
+              <p className="text-sm text-muted-foreground">
+                Real skills beat paper credentials. Prove your worth in the Crucible.
+              </p>
+            </Card>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="p-6 bg-card border-white/10 text-center h-full">
+              <Crown className="w-10 h-10 text-amber-500 mx-auto mb-4" />
+              <h3 className="font-bold text-lg mb-2">Join the Elite</h3>
+              <p className="text-sm text-muted-foreground">
+                Code with the billionaires. Pass these tests and prove you belong.
+              </p>
+            </Card>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="p-6 bg-card border-white/10 text-center h-full">
+              <Rocket className="w-10 h-10 text-accent mx-auto mb-4" />
+              <h3 className="font-bold text-lg mb-2">Get Rewarded</h3>
+              <p className="text-sm text-muted-foreground">
+                Earn free Pro months for every friend who joins and subscribes.
+              </p>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Referral Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          <Card className="p-8 bg-gradient-to-br from-primary/10 to-amber-500/5 border-primary/20">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-display font-bold mb-2">Your Referral Link</h2>
+              <p className="text-muted-foreground">
+                Share this link and earn 1 month FREE Pro for every friend who subscribes
+              </p>
+            </div>
+
+            {referralData?.referralCode ? (
+              <div className="space-y-6">
+                <div className="flex gap-2">
+                  <Input 
+                    value={referralLink || ""} 
+                    readOnly 
+                    className="font-mono text-sm bg-background/50"
+                    data-testid="input-referral-link"
+                  />
+                  <Button onClick={copyLink} variant="outline" data-testid="button-copy-link">
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                  <Button onClick={shareLink} className="bg-primary hover:bg-primary/90" data-testid="button-share-link">
+                    <Share2 className="w-4 h-4 mr-2" /> Share
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-background/50 rounded-xl p-6 text-center">
+                    <div className="text-4xl font-display font-bold text-primary mb-1">
+                      {referralData.referralCount || 0}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Friends Invited</div>
+                  </div>
+                  <div className="bg-background/50 rounded-xl p-6 text-center">
+                    <div className="text-4xl font-display font-bold text-amber-500 mb-1">
+                      {referralData.referralCredits || 0}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Free Months Earned</div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center">
+                <Button 
+                  onClick={() => generateCode.mutate()}
+                  disabled={generateCode.isPending}
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-6 text-lg font-bold"
+                  data-testid="button-generate-code"
+                >
+                  <Zap className="w-5 h-5 mr-2" /> Generate My Referral Code
+                </Button>
+              </div>
+            )}
+          </Card>
+        </motion.div>
+
+        {/* How it Works */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="mt-12"
+        >
+          <h3 className="text-xl font-bold text-center mb-8">How It Works</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[
+              { step: "1", title: "Share Your Link", desc: "Send your unique referral link to friends who want to level up their coding" },
+              { step: "2", title: "They Join & Subscribe", desc: "When they sign up and get Pro or Elite, you both win" },
+              { step: "3", title: "You Get Free Pro", desc: "Earn 1 month of free Pro for every friend who subscribes" }
+            ].map((item, i) => (
+              <div key={i} className="text-center">
+                <div className="w-12 h-12 rounded-full bg-primary/10 text-primary font-bold text-xl flex items-center justify-center mx-auto mb-4">
+                  {item.step}
+                </div>
+                <h4 className="font-bold mb-2">{item.title}</h4>
+                <p className="text-sm text-muted-foreground">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Contest Banner */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.6 }}
+          className="mt-12 bg-gradient-to-br from-primary/20 via-amber-500/10 to-primary/5 border border-primary/30 rounded-2xl p-8 text-center"
+        >
+          <Badge className="mb-4 bg-primary text-primary-foreground">
+            <Zap className="w-3 h-3 mr-1" /> Grand Prize Contest
+          </Badge>
+          <h3 className="text-3xl font-display font-bold mb-4">
+            Complete All Challenges. <span className="text-primary">Become a Crucible Developer.</span>
+          </h3>
+          <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
+            The first person to complete ALL challenges with 90%+ scores wins the ultimate prize: 
+            a position as a developer on the Crucible team. Who needs college when you got Crucible?
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <div className="bg-background/50 rounded-lg px-6 py-3">
+              <div className="text-2xl font-bold text-primary">20+</div>
+              <div className="text-xs text-muted-foreground">Challenges</div>
+            </div>
+            <div className="bg-background/50 rounded-lg px-6 py-3">
+              <div className="text-2xl font-bold text-amber-500">90%</div>
+              <div className="text-xs text-muted-foreground">Min Score</div>
+            </div>
+            <div className="bg-background/50 rounded-lg px-6 py-3">
+              <div className="text-2xl font-bold text-accent">1</div>
+              <div className="text-xs text-muted-foreground">Dev Position</div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* CTA */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7 }}
+          className="mt-12 text-center bg-card/50 border border-white/10 rounded-2xl p-8"
+        >
+          <Trophy className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+          <h3 className="text-2xl font-display font-bold mb-2">
+            Ready to Build Your Squad?
+          </h3>
+          <p className="text-muted-foreground mb-6">
+            The best coders don't train alone. Bring your crew into the Crucible.
+          </p>
+          <Button onClick={shareLink} className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold px-8">
+            <Share2 className="w-4 h-4 mr-2" /> Share Now
+          </Button>
+        </motion.div>
+      </div>
+    </Layout>
+  );
+}
