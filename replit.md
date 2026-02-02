@@ -106,6 +106,13 @@ First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer p
 - Submission size limit: 50KB
 - Stripe webhook signature verification
 
+### Anti-Cheat System
+Submissions are tracked for suspicious behavior:
+- **Typing tracking**: Detects pasted vs typed code (flags >90% pasted)
+- **Time validation**: Minimum times by difficulty (Easy: 30s, Medium: 60s, Hard: 120s)
+- **Pattern analysis**: Flags submissions with no typing detected for substantial code
+- Suspicious submissions stored with flags for manual review
+
 ## Development
 
 ```bash
