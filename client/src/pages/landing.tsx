@@ -153,15 +153,23 @@ export default function Landing() {
             >
               <Card className="h-full p-8 bg-card border-white/10">
                 <h3 className="text-2xl font-display font-bold mb-2">Free</h3>
-                <p className="text-muted-foreground text-sm mb-6">Get started</p>
-                <div className="mb-6">
+                <p className="text-muted-foreground text-sm mb-4">Get started with coding challenges</p>
+                <div className="mb-4">
                   <span className="text-4xl font-bold">$0</span>
                   <span className="text-muted-foreground">/forever</span>
                 </div>
+                <div className="bg-muted/30 rounded-lg p-3 mb-6 text-xs text-muted-foreground">
+                  Access to 7 beginner-friendly coding challenges with basic AI feedback.
+                </div>
                 <ul className="space-y-3 mb-8">
-                  {["7 Free Challenges", "Basic Leaderboard", "Community Access"].map(f => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-green-500" /> {f}
+                  {[
+                    "7 Coding Challenges (Easy difficulty)",
+                    "Basic AI code scoring (0-100)",
+                    "Global leaderboard access",
+                    "Community forum access"
+                  ].map(f => (
+                    <li key={f} className="flex items-start gap-2 text-sm">
+                      <Check className="w-4 h-4 text-green-500 mt-0.5 shrink-0" /> {f}
                     </li>
                   ))}
                 </ul>
@@ -184,22 +192,33 @@ export default function Landing() {
                     <Zap className="w-3 h-3 mr-1" /> Most Popular
                   </Badge>
                 </div>
-                <h3 className="text-2xl font-display font-bold mb-2">Pro</h3>
-                <p className="text-muted-foreground text-sm mb-6">Unlock your potential</p>
-                <div className="mb-6">
+                <h3 className="text-2xl font-display font-bold mb-2">Crucible Pro</h3>
+                <p className="text-muted-foreground text-sm mb-4">Monthly subscription for serious coders</p>
+                <div className="mb-4">
                   <span className="text-4xl font-bold text-primary">$19</span>
                   <span className="text-muted-foreground">/month</span>
                 </div>
+                <div className="bg-primary/10 rounded-lg p-3 mb-6 text-xs">
+                  <strong>What you get:</strong> Full access to all 30 premium coding challenges with detailed AI-powered code reviews, priority grading, and exclusive Discord access. Billed monthly, cancel anytime.
+                </div>
                 <ul className="space-y-3 mb-8">
-                  {["All 20+ Challenges", "AI Code Reviews", "Priority Grading", "Pro Badge", "Detailed Feedback"].map(f => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-primary" /> {f}
+                  {[
+                    "All 30 Challenges (Easy, Medium, Hard)",
+                    "Detailed AI code reviews with feedback",
+                    "Priority grading queue",
+                    "Contest eligibility for developer positions",
+                    "Pro badge on leaderboard",
+                    "Private Discord community access"
+                  ].map(f => (
+                    <li key={f} className="flex items-start gap-2 text-sm">
+                      <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" /> {f}
                     </li>
                   ))}
                 </ul>
                 <Button className="w-full bg-primary hover:bg-primary/90 text-primary-foreground" asChild>
-                  <a href="/api/login">Get Pro Access</a>
+                  <a href="/api/login">Subscribe to Pro - $19/mo</a>
                 </Button>
+                <p className="text-xs text-center text-muted-foreground mt-2">30-day free trial included</p>
               </Card>
             </motion.div>
 
@@ -211,24 +230,36 @@ export default function Landing() {
               transition={{ delay: 0.3 }}
             >
               <Card className="h-full p-8 bg-card border-white/10">
-                <h3 className="text-2xl font-display font-bold mb-2">Elite</h3>
-                <p className="text-muted-foreground text-sm mb-6">For serious competitors</p>
-                <div className="mb-6">
+                <h3 className="text-2xl font-display font-bold mb-2">Crucible Elite</h3>
+                <p className="text-muted-foreground text-sm mb-4">Premium mentorship subscription</p>
+                <div className="mb-4">
                   <span className="text-4xl font-bold">$39</span>
                   <span className="text-muted-foreground">/month</span>
                 </div>
+                <div className="bg-amber-500/10 rounded-lg p-3 mb-6 text-xs">
+                  <strong>What you get:</strong> Everything in Pro plus 1-on-1 mentorship sessions, mock technical interviews, career coaching, and custom challenge creation. Billed monthly, cancel anytime.
+                </div>
                 <ul className="space-y-3 mb-8">
-                  {["Everything in Pro", "1-on-1 Mentoring", "Custom Challenges", "Early Access", "Elite Badge"].map(f => (
-                    <li key={f} className="flex items-center gap-2 text-sm">
-                      <Check className="w-4 h-4 text-amber-500" /> {f}
+                  {[
+                    "Everything in Pro included",
+                    "Monthly 1-on-1 mentorship call (30 min)",
+                    "Mock technical interview sessions",
+                    "Career coaching and resume review",
+                    "Request custom challenges",
+                    "Early access to new features",
+                    "Elite badge on leaderboard"
+                  ].map(f => (
+                    <li key={f} className="flex items-start gap-2 text-sm">
+                      <Check className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" /> {f}
                     </li>
                   ))}
                 </ul>
                 <Button className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold" asChild>
                   <a href="/api/login">
-                    <Crown className="w-4 h-4 mr-2" /> Go Elite
+                    <Crown className="w-4 h-4 mr-2" /> Subscribe to Elite - $39/mo
                   </a>
                 </Button>
+                <p className="text-xs text-center text-muted-foreground mt-2">30-day free trial included</p>
               </Card>
             </motion.div>
           </div>
