@@ -65,6 +65,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ success: true, referrerName: referrer.firstName });
   });
 
+  // Revenue stats for prize fund tracker
+  app.get("/api/stats/revenue", async (req, res) => {
+    try {
+      const result = await db.execute(sql`
+        SELECT COALESCE(SUM(amount_paid), 0) as total_revenue 
+        FROM stripe.invoices 
+        WHERE status = 'paid' AND livemode = true
+      `);
+      const totalRevenue = Number(result.rows[0]?.total_revenue || 0) / 100; // Convert from cents
+      const prizeGoal = 5000;
+      const progress = Math.min((totalRevenue / prizeGoal) * 100, 100);
+      const isContestActive = totalRevenue >= prizeGoal;
+      
+      res.json({
+        totalRevenue: Math.floor(totalRevenue),
+        prizeGoal,
+        progress: Math.floor(progress),
+        isContestActive
+      });
+    } catch (error) {
+      console.error("Error fetching revenue stats:", error);
+      res.json({
+        totalRevenue: 0,
+        prizeGoal: 5000,
+        progress: 0,
+        isContestActive: false
+      });
+    }
+  });
+
   // Stripe publishable key
   app.get("/api/stripe/publishable-key", async (req, res) => {
     try {

@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket } from "lucide-react";
+import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket, DollarSign, Target } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
 import { useState } from "react";
 
@@ -22,6 +23,15 @@ export default function Referral() {
     referralCredits: number;
   }>({
     queryKey: ['/api/user/referral'],
+  });
+
+  const { data: revenueData } = useQuery<{
+    totalRevenue: number;
+    prizeGoal: number;
+    progress: number;
+    isContestActive: boolean;
+  }>({
+    queryKey: ['/api/stats/revenue'],
   });
 
   const generateCode = useMutation({
@@ -221,12 +231,65 @@ export default function Referral() {
           </div>
         </motion.div>
 
+        {/* Prize Fund Tracker */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.55 }}
+          className="mt-12"
+        >
+          <Card className="p-8 bg-gradient-to-br from-green-500/10 to-emerald-500/5 border-green-500/30">
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <DollarSign className="w-6 h-6 text-green-500" />
+              <h3 className="text-2xl font-display font-bold">Prize Fund Progress</h3>
+            </div>
+            <p className="text-center text-muted-foreground mb-6">
+              The $5,000 cash prize will be awarded once the community reaches this goal
+            </p>
+            
+            <div className="max-w-md mx-auto">
+              <div className="flex justify-between text-sm mb-2">
+                <span className="text-muted-foreground">Current Revenue</span>
+                <span className="font-bold text-green-500">${revenueData?.totalRevenue?.toLocaleString() || 0}</span>
+              </div>
+              <Progress 
+                value={revenueData?.progress || 0} 
+                className="h-4 bg-background/50"
+              />
+              <div className="flex justify-between text-sm mt-2">
+                <span className="text-muted-foreground">{revenueData?.progress || 0}% Complete</span>
+                <span className="font-bold text-foreground">Goal: ${revenueData?.prizeGoal?.toLocaleString() || 5000}</span>
+              </div>
+            </div>
+
+            {revenueData?.isContestActive ? (
+              <div className="mt-6 text-center">
+                <Badge className="bg-green-500 text-white px-4 py-2 text-lg">
+                  <Target className="w-4 h-4 mr-2" /> Contest is LIVE!
+                </Badge>
+                <p className="text-green-400 mt-2 font-semibold">
+                  The $5,000 prize is ready to be claimed!
+                </p>
+              </div>
+            ) : (
+              <div className="mt-6 text-center">
+                <Badge variant="outline" className="border-amber-500/50 text-amber-500 px-4 py-2">
+                  <Zap className="w-4 h-4 mr-2" /> Building the Prize Pool
+                </Badge>
+                <p className="text-muted-foreground mt-2 text-sm">
+                  Subscribe to Pro or Elite to help unlock the $5,000 prize!
+                </p>
+              </div>
+            )}
+          </Card>
+        </motion.div>
+
         {/* Contest Banner */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6 }}
-          className="mt-12 bg-gradient-to-br from-primary/20 via-amber-500/10 to-primary/5 border border-primary/30 rounded-2xl p-8 text-center"
+          className="mt-8 bg-gradient-to-br from-primary/20 via-amber-500/10 to-primary/5 border border-primary/30 rounded-2xl p-8 text-center"
         >
           <Badge className="mb-4 bg-primary text-primary-foreground">
             <Zap className="w-3 h-3 mr-1" /> Grand Prize Contest
@@ -236,7 +299,7 @@ export default function Referral() {
           </h3>
           <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
             The first 3 to complete ALL 30 challenges with 90%+ scores win developer positions on the Crucible team.
-            1st place becomes Lead Developer. Who needs college when you got Crucible?
+            1st place becomes Lead Developer + $5,000 cash prize. Who needs college when you got Crucible?
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <div className="bg-background/50 rounded-lg px-6 py-3">
@@ -248,13 +311,13 @@ export default function Referral() {
               <div className="text-xs text-muted-foreground">Min Score</div>
             </div>
             <div className="bg-background/50 rounded-lg px-6 py-3">
-              <div className="text-2xl font-bold text-accent">3</div>
-              <div className="text-xs text-muted-foreground">Dev Positions</div>
+              <div className="text-2xl font-bold text-green-500">$5K</div>
+              <div className="text-xs text-muted-foreground">Cash Prize</div>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30 px-4 py-2">
-              <Crown className="w-4 h-4 mr-2" /> 1st: Lead Developer
+              <Crown className="w-4 h-4 mr-2" /> 1st: Lead Dev + $5,000
             </Badge>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 px-4 py-2">
               2nd: Developer
