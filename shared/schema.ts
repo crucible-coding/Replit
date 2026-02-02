@@ -5,6 +5,7 @@ import { relations } from "drizzle-orm";
 
 // Export Auth Models
 export * from "./models/auth";
+export * from "./models/chat";
 import { users } from "./models/auth";
 
 // === TABLE DEFINITIONS ===
@@ -16,16 +17,21 @@ export const challenges = pgTable("challenges", {
   difficulty: text("difficulty").notNull(), // Easy, Medium, Hard
   category: text("category").notNull(),
   points: integer("points").notNull(),
+  isPremium: boolean("is_premium").default(false),
+  starterCode: text("starter_code"),
+  testCases: text("test_cases"), // JSON string of test cases
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const submissions = pgTable("submissions", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull(), // References users.id (which is varchar from auth schema)
+  userId: varchar("user_id").notNull(),
   challengeId: integer("challenge_id").notNull().references(() => challenges.id),
   content: text("content").notNull(),
   status: text("status").notNull().default("pending"), // pending, approved, rejected
   feedback: text("feedback"),
+  aiScore: integer("ai_score"), // 0-100 score from AI grading
+  aiReview: text("ai_review"), // Detailed AI code review
   createdAt: timestamp("created_at").defaultNow(),
 });
 

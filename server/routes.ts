@@ -1,17 +1,104 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { stripeService } from "./stripeService";
+import { getStripePublishableKey } from "./stripeClient";
+import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
+import { db } from "./db";
+import { users } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
-export async function registerRoutes(
-  httpServer: Server,
-  app: Express
-): Promise<Server> {
-  // Auth Setup
+export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
   await setupAuth(app);
   registerAuthRoutes(app);
+
+  // Stripe publishable key
+  app.get("/api/stripe/publishable-key", async (req, res) => {
+    try {
+      const key = await getStripePublishableKey();
+      res.json({ publishableKey: key });
+    } catch (error) {
+      res.status(500).json({ error: "Stripe not configured" });
+    }
+  });
+
+  // Stripe products/prices
+  app.get("/api/stripe/products", async (req, res) => {
+    try {
+      const products = await stripeService.listProductsWithPrices();
+      const grouped = new Map();
+      for (const row of products) {
+        if (!grouped.has(row.product_id)) {
+          grouped.set(row.product_id, {
+            id: row.product_id,
+            name: row.product_name,
+            description: row.product_description,
+            metadata: row.product_metadata,
+            prices: []
+          });
+        }
+        if (row.price_id) {
+          grouped.get(row.product_id).prices.push({
+            id: row.price_id,
+            unit_amount: row.unit_amount,
+            currency: row.currency,
+            recurring: row.recurring
+          });
+        }
+      }
+      res.json({ products: Array.from(grouped.values()) });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch products" });
+    }
+  });
+
+  // Checkout session
+  app.post("/api/stripe/checkout", isAuthenticated, async (req: any, res) => {
+    try {
+      const { priceId } = req.body;
+      const userId = req.user.claims.sub;
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      
+      let customerId = user?.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripeService.createCustomer(user?.email || '', userId);
+        await db.update(users).set({ stripeCustomerId: customer.id }).where(eq(users.id, userId));
+        customerId = customer.id;
+      }
+
+      const session = await stripeService.createCheckoutSession(
+        customerId,
+        priceId,
+        `${req.protocol}://${req.get('host')}/dashboard?success=true`,
+        `${req.protocol}://${req.get('host')}/pricing?canceled=true`
+      );
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Checkout error:", error);
+      res.status(500).json({ error: "Failed to create checkout" });
+    }
+  });
+
+  // Customer portal
+  app.post("/api/stripe/portal", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user?.stripeCustomerId) {
+        return res.status(400).json({ error: "No subscription found" });
+      }
+      const session = await stripeService.createCustomerPortalSession(
+        user.stripeCustomerId,
+        `${req.protocol}://${req.get('host')}/profile`
+      );
+      res.json({ url: session.url });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create portal session" });
+    }
+  });
 
   // Challenges
   app.get(api.challenges.list.path, async (req, res) => {
@@ -19,16 +106,25 @@ export async function registerRoutes(
     res.json(challenges);
   });
 
-  app.get(api.challenges.get.path, async (req, res) => {
+  app.get(api.challenges.get.path, isAuthenticated, async (req: any, res) => {
     const challenge = await storage.getChallenge(Number(req.params.id));
     if (!challenge) {
       return res.status(404).json({ message: "Challenge not found" });
     }
+    
+    // Check premium access
+    if (challenge.isPremium) {
+      const tier = await storage.getUserSubscriptionTier(req.user.claims.sub);
+      if (tier === 'free') {
+        return res.status(403).json({ 
+          message: "Premium challenge - upgrade to access",
+          isPremium: true 
+        });
+      }
+    }
     res.json(challenge);
   });
 
-  // Admin only - simplified for now (any auth user can create challenge for demo, or restrict later)
-  // Let's restrict to authenticated users at least
   app.post(api.challenges.create.path, isAuthenticated, async (req, res) => {
     try {
       const input = api.challenges.create.input.parse(req.body);
@@ -43,44 +139,59 @@ export async function registerRoutes(
   });
 
   // Submissions
-  app.get(api.submissions.list.path, async (req, res) => {
-    // If user is authenticated, we could filter by their ID if they want only theirs?
-    // Or this is a general list. Let's return all for now or filter by user query param if we added it.
-    // The route spec allows query params but we didn't strictly implement parsing them in storage yet.
-    // Let's just return all for admin/leaderboard view purposes.
-    const submissions = await storage.getSubmissions();
+  app.get(api.submissions.list.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const submissions = await storage.getSubmissionsByUser(userId);
     res.json(submissions);
   });
 
-  app.post(api.submissions.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.submissions.create.path, isAuthenticated, async (req: any, res) => {
     try {
-      const input = api.submissions.create.input.parse(req.body);
-      // Ensure the userId in the body matches the authenticated user (security)
-      const user = req.user as any;
+      const { challengeId, content } = req.body;
+      const userId = req.user.claims.sub;
+      
+      // Get challenge for grading
+      const challenge = await storage.getChallenge(challengeId);
+      if (!challenge) {
+        return res.status(404).json({ message: "Challenge not found" });
+      }
+
+      // Check premium access
+      if (challenge.isPremium) {
+        const tier = await storage.getUserSubscriptionTier(userId);
+        if (tier === 'free') {
+          return res.status(403).json({ message: "Premium challenge - upgrade to submit" });
+        }
+      }
+
+      // Create submission
       const submission = await storage.createSubmission({
-        ...input,
-        userId: user.claims.sub // Force the userId from the session
+        userId,
+        challengeId,
+        content
       });
-      res.status(201).json(submission);
+
+      // AI grade the submission
+      try {
+        const grade = await gradeSubmission(challenge.title, challenge.description, content);
+        await storage.updateSubmission(submission.id, {
+          aiScore: grade.score,
+          aiReview: grade.review,
+          status: grade.passed ? 'approved' : 'rejected',
+          feedback: grade.review
+        });
+        
+        const updated = await storage.getSubmissionWithChallenge(submission.id);
+        res.status(201).json(updated);
+      } catch (gradeError) {
+        console.error("AI grading failed:", gradeError);
+        res.status(201).json({ ...submission, challenge });
+      }
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
       throw err;
-    }
-  });
-
-  // Grading (Admin)
-  app.patch(api.submissions.update.path, isAuthenticated, async (req, res) => {
-    try {
-      const { status, feedback } = req.body;
-      const updated = await storage.updateSubmissionStatus(Number(req.params.id), status, feedback);
-      if (!updated) {
-        return res.status(404).json({ message: "Submission not found" });
-      }
-      res.json(updated);
-    } catch (err) {
-      res.status(500).json({ message: "Internal server error" });
     }
   });
 
@@ -90,43 +201,57 @@ export async function registerRoutes(
     res.json(leaderboard);
   });
 
-  // Seed Data
+  // User subscription status
+  app.get("/api/user/subscription", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const tier = await storage.getUserSubscriptionTier(userId);
+    res.json({ tier });
+  });
+
+  // Seed data
   await seedDatabase();
 
   return httpServer;
 }
 
 async function seedDatabase() {
-  const challenges = await storage.getChallenges();
-  if (challenges.length === 0) {
-    console.log("Seeding challenges...");
-    await storage.createChallenge({
-      title: "Hello World",
-      description: "Write a program that prints 'Hello, World!' to the console.",
-      difficulty: "Easy",
-      category: "Basics",
-      points: 10
-    });
-    await storage.createChallenge({
-      title: "FizzBuzz",
-      description: "Print numbers 1 to 100. For multiples of 3, print 'Fizz'. For 5, 'Buzz'. For both, 'FizzBuzz'.",
-      difficulty: "Easy",
-      category: "Algorithms",
-      points: 20
-    });
-    await storage.createChallenge({
-      title: "Reverse a Linked List",
-      description: "Implement a function to reverse a singly linked list.",
-      difficulty: "Medium",
-      category: "Data Structures",
-      points: 50
-    });
-    await storage.createChallenge({
-      title: "Build a Compiler",
-      description: "Write a compiler for a small subset of C.",
-      difficulty: "Hard",
-      category: "Systems",
-      points: 100
-    });
+  const existing = await storage.getChallenges();
+  if (existing.length > 0) return;
+
+  console.log("Seeding challenges...");
+  
+  const challengeData = [
+    // Free - Easy
+    { title: "Hello World", description: "Write a function that returns the string 'Hello, World!'", difficulty: "Easy", category: "Basics", points: 10, isPremium: false },
+    { title: "Sum Two Numbers", description: "Write a function that takes two numbers and returns their sum.", difficulty: "Easy", category: "Basics", points: 10, isPremium: false },
+    { title: "FizzBuzz", description: "Write a function that returns 'Fizz' for multiples of 3, 'Buzz' for multiples of 5, 'FizzBuzz' for both, or the number itself.", difficulty: "Easy", category: "Algorithms", points: 15, isPremium: false },
+    { title: "Reverse String", description: "Write a function that reverses a string without using built-in reverse methods.", difficulty: "Easy", category: "Strings", points: 15, isPremium: false },
+    { title: "Palindrome Check", description: "Write a function that checks if a string is a palindrome (reads the same forwards and backwards).", difficulty: "Easy", category: "Strings", points: 20, isPremium: false },
+    
+    // Free - Medium
+    { title: "Two Sum", description: "Given an array of integers and a target sum, return indices of two numbers that add up to the target. Assume exactly one solution exists.", difficulty: "Medium", category: "Arrays", points: 30, isPremium: false },
+    { title: "Valid Parentheses", description: "Given a string containing just '(', ')', '{', '}', '[' and ']', determine if the input string is valid. Brackets must close in correct order.", difficulty: "Medium", category: "Stacks", points: 35, isPremium: false },
+    
+    // Premium - Medium
+    { title: "Binary Search", description: "Implement binary search on a sorted array. Return the index of the target or -1 if not found. Must be O(log n).", difficulty: "Medium", category: "Algorithms", points: 40, isPremium: true },
+    { title: "Merge Sorted Arrays", description: "Merge two sorted arrays into one sorted array without using built-in sort methods.", difficulty: "Medium", category: "Arrays", points: 40, isPremium: true },
+    { title: "Linked List Cycle", description: "Detect if a linked list has a cycle. Use Floyd's cycle detection algorithm for O(1) space.", difficulty: "Medium", category: "Linked Lists", points: 45, isPremium: true },
+    { title: "Valid BST", description: "Given a binary tree, determine if it is a valid binary search tree.", difficulty: "Medium", category: "Trees", points: 50, isPremium: true },
+    { title: "LRU Cache", description: "Design and implement an LRU (Least Recently Used) cache with O(1) get and put operations.", difficulty: "Medium", category: "Design", points: 55, isPremium: true },
+    
+    // Premium - Hard
+    { title: "Reverse Linked List", description: "Reverse a singly linked list iteratively and recursively. Return the new head.", difficulty: "Hard", category: "Linked Lists", points: 60, isPremium: true },
+    { title: "Maximum Subarray", description: "Find the contiguous subarray with the largest sum. Implement Kadane's algorithm.", difficulty: "Hard", category: "Dynamic Programming", points: 70, isPremium: true },
+    { title: "Word Break", description: "Given a string and a dictionary of words, determine if the string can be segmented into dictionary words.", difficulty: "Hard", category: "Dynamic Programming", points: 80, isPremium: true },
+    { title: "Serialize Binary Tree", description: "Design an algorithm to serialize and deserialize a binary tree.", difficulty: "Hard", category: "Trees", points: 90, isPremium: true },
+    { title: "Median of Two Sorted Arrays", description: "Find the median of two sorted arrays. Must run in O(log(m+n)) time.", difficulty: "Hard", category: "Arrays", points: 100, isPremium: true },
+    { title: "Regular Expression Matching", description: "Implement regular expression matching with support for '.' (any single char) and '*' (zero or more of preceding).", difficulty: "Hard", category: "Dynamic Programming", points: 120, isPremium: true },
+    { title: "N-Queens", description: "Place N chess queens on an N×N chessboard so no two queens threaten each other. Return all solutions.", difficulty: "Hard", category: "Backtracking", points: 100, isPremium: true },
+    { title: "Trapping Rain Water", description: "Given n non-negative integers representing an elevation map, compute how much water it can trap after raining.", difficulty: "Hard", category: "Arrays", points: 90, isPremium: true },
+  ];
+
+  for (const c of challengeData) {
+    await storage.createChallenge(c);
   }
+  console.log(`Seeded ${challengeData.length} challenges`);
 }
