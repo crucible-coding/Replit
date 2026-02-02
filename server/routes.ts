@@ -197,7 +197,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post(api.submissions.create.path, isAuthenticated, async (req: any, res) => {
     try {
-      const { challengeId, content } = req.body;
+      const { challengeId, content, typedCharCount, pastedCharCount, timeSpentSeconds } = req.body;
       const userId = req.user.claims.sub;
       
       // Validate content
@@ -225,11 +225,52 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         }
       }
 
-      // Create submission
+      // Anti-cheat analysis
+      let suspiciousFlag = false;
+      let suspiciousReason = "";
+      const reasons: string[] = [];
+      
+      const typed = typedCharCount || 0;
+      const pasted = pastedCharCount || 0;
+      const timeSpent = timeSpentSeconds || 0;
+      const totalChars = content.length;
+      
+      // Flag 1: Almost entirely pasted code (>90% pasted)
+      if (totalChars > 50 && pasted > 0 && (pasted / totalChars) > 0.9) {
+        reasons.push("Code appears to be mostly pasted (>90%)");
+      }
+      
+      // Flag 2: Suspiciously fast submission for difficulty
+      const minTimeByDifficulty: Record<string, number> = {
+        "Easy": 30,    // 30 seconds minimum for Easy
+        "Medium": 60,  // 1 minute for Medium
+        "Hard": 120    // 2 minutes for Hard
+      };
+      const minTime = minTimeByDifficulty[challenge.difficulty] || 30;
+      if (timeSpent < minTime && totalChars > 100) {
+        reasons.push(`Submitted in ${timeSpent}s (expected >${minTime}s for ${challenge.difficulty})`);
+      }
+      
+      // Flag 3: No typing detected for substantial code
+      if (totalChars > 200 && typed === 0) {
+        reasons.push("No typing detected - entire solution was pasted");
+      }
+      
+      if (reasons.length > 0) {
+        suspiciousFlag = true;
+        suspiciousReason = reasons.join("; ");
+      }
+
+      // Create submission with anti-cheat data
       const submission = await storage.createSubmission({
         userId,
         challengeId,
-        content
+        content,
+        typedCharCount: typed,
+        pastedCharCount: pasted,
+        timeSpentSeconds: timeSpent,
+        suspiciousFlag,
+        suspiciousReason: suspiciousReason || null
       });
 
       // AI grade the submission

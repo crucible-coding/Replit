@@ -8,10 +8,46 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { ChevronLeft, Trophy, Clock, Send, Loader2, Lock, Crown, Zap } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+
+// Anti-cheat tracking hook
+function useAntiCheat() {
+  const typedCharsRef = useRef(0);
+  const pastedCharsRef = useRef(0);
+  const startTimeRef = useRef<number | null>(null);
+
+  const trackKeyPress = (e: React.KeyboardEvent) => {
+    if (!startTimeRef.current) startTimeRef.current = Date.now();
+    // Count typed characters (ignore control keys)
+    if (e.key.length === 1) {
+      typedCharsRef.current++;
+    }
+  };
+
+  const trackPaste = (e: React.ClipboardEvent) => {
+    const pastedText = e.clipboardData.getData('text');
+    pastedCharsRef.current += pastedText.length;
+  };
+
+  const getStats = () => ({
+    typedCharCount: typedCharsRef.current,
+    pastedCharCount: pastedCharsRef.current,
+    timeSpentSeconds: startTimeRef.current 
+      ? Math.floor((Date.now() - startTimeRef.current) / 1000) 
+      : 0
+  });
+
+  const reset = () => {
+    typedCharsRef.current = 0;
+    pastedCharsRef.current = 0;
+    startTimeRef.current = null;
+  };
+
+  return { trackKeyPress, trackPaste, getStats, reset };
+}
 
 export default function ChallengeDetail() {
   const [match, params] = useRoute("/challenge/:id");
@@ -25,6 +61,7 @@ export default function ChallengeDetail() {
   const { mutate: submit, isPending: isSubmitting } = useCreateSubmission();
   const { toast } = useToast();
   const [content, setContent] = useState("");
+  const antiCheat = useAntiCheat();
 
   const isPremiumLocked = challenge?.isPremium && subscription?.tier === 'free';
 
@@ -62,12 +99,19 @@ export default function ChallengeDetail() {
       return;
     }
 
+    const stats = antiCheat.getStats();
+    
     submit({ 
       challengeId: challenge.id, 
       content,
-      userId: ""
+      userId: "",
+      // Anti-cheat data
+      typedCharCount: stats.typedCharCount,
+      pastedCharCount: stats.pastedCharCount,
+      timeSpentSeconds: stats.timeSpentSeconds
     }, {
       onSuccess: (data: any) => {
+        antiCheat.reset();
         const score = data?.aiScore;
         const passed = data?.status === 'approved';
         toast({ 
@@ -171,7 +215,9 @@ export default function ChallengeDetail() {
               <Textarea 
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="// Paste your solution here..."
+                onKeyDown={antiCheat.trackKeyPress}
+                onPaste={antiCheat.trackPaste}
+                placeholder="// Write your solution here..."
                 className="font-mono text-sm min-h-[200px] bg-background/50 border-white/10 focus:border-primary/50 mb-4"
                 data-testid="textarea-solution"
               />

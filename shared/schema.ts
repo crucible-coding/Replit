@@ -32,6 +32,12 @@ export const submissions = pgTable("submissions", {
   feedback: text("feedback"),
   aiScore: integer("ai_score"), // 0-100 score from AI grading
   aiReview: text("ai_review"), // Detailed AI code review
+  // Anti-cheat tracking
+  typedCharCount: integer("typed_char_count").default(0), // Characters typed (not pasted)
+  pastedCharCount: integer("pasted_char_count").default(0), // Characters pasted
+  timeSpentSeconds: integer("time_spent_seconds").default(0), // Time spent coding
+  suspiciousFlag: boolean("suspicious_flag").default(false), // Flagged for review
+  suspiciousReason: text("suspicious_reason"), // Why it was flagged
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -55,7 +61,7 @@ export const submissionsRelations = relations(submissions, ({ one }) => ({
 // === BASE SCHEMAS ===
 
 export const insertChallengeSchema = createInsertSchema(challenges).omit({ id: true, createdAt: true });
-export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, feedback: true });
+export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, feedback: true, aiScore: true, aiReview: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
