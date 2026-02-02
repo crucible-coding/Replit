@@ -3,14 +3,43 @@ import { useSubmissions } from "@/hooks/use-submissions";
 import { Layout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { Trophy, Clock, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { Trophy, Clock, CheckCircle2, XCircle, Loader2, Pencil } from "lucide-react";
 import { motion } from "framer-motion";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+const AVATAR_EMOJIS = [
+  "🔥", "⚡", "🚀", "💻", "🎯", "🏆", "💎", "🦄",
+  "🐉", "🦅", "🦁", "🐺", "🦊", "🐱", "🐶", "🐼",
+  "👨‍💻", "👩‍💻", "🧙‍♂️", "🥷", "🤖", "👾", "🎮", "🕹️",
+  "⭐", "🌟", "✨", "💫", "🌙", "☀️", "🌈", "🎨"
+];
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, refetchUser } = useAuth();
   const { data: submissions, isLoading } = useSubmissions();
+  const { toast } = useToast();
+  const [emojiOpen, setEmojiOpen] = useState(false);
+
+  const updateEmojiMutation = useMutation({
+    mutationFn: async (emoji: string) => {
+      await apiRequest("PATCH", "/api/user/profile", { profileEmoji: emoji });
+    },
+    onSuccess: () => {
+      refetchUser();
+      toast({ title: "Profile updated!", description: "Your avatar emoji has been changed." });
+      setEmojiOpen(false);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update profile", variant: "destructive" });
+    }
+  });
 
   if (!user) return null;
 
@@ -18,6 +47,7 @@ export default function Profile() {
   const approved = submissions?.filter(s => s.status === 'approved') || [];
   const pending = submissions?.filter(s => s.status === 'pending') || [];
   const totalPoints = approved.reduce((acc, curr) => acc + (curr.challenge?.points || 0), 0);
+  const currentEmoji = user.profileEmoji || "🔥";
 
   const statusColors = {
     pending: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
@@ -30,11 +60,37 @@ export default function Profile() {
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         {/* Profile Header */}
         <div className="flex flex-col md:flex-row items-center gap-8 mb-12">
-          <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-primary to-orange-600 flex items-center justify-center shadow-2xl shadow-primary/20">
-            <span className="text-4xl md:text-5xl font-display font-bold text-white">
-              {user.firstName ? user.firstName[0].toUpperCase() : 'U'}
-            </span>
-          </div>
+          <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+            <PopoverTrigger asChild>
+              <button 
+                className="relative w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-primary to-orange-600 flex items-center justify-center shadow-2xl shadow-primary/20 group cursor-pointer"
+                data-testid="button-change-avatar"
+              >
+                <span className="text-4xl md:text-5xl">{currentEmoji}</span>
+                <div className="absolute inset-0 rounded-full bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                  <Pencil className="w-6 h-6 text-white" />
+                </div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-4" align="start">
+              <h4 className="font-semibold mb-3">Choose your avatar</h4>
+              <div className="grid grid-cols-8 gap-2">
+                {AVATAR_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    onClick={() => updateEmojiMutation.mutate(emoji)}
+                    disabled={updateEmojiMutation.isPending}
+                    className={`text-2xl p-1 rounded hover:bg-primary/20 transition-colors ${
+                      currentEmoji === emoji ? 'bg-primary/30 ring-2 ring-primary' : ''
+                    }`}
+                    data-testid={`emoji-option-${emoji}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
           <div className="text-center md:text-left">
             <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">{user.firstName} {user.lastName}</h1>
             <p className="text-muted-foreground mb-4">Joined {format(new Date(user.createdAt || new Date()), 'MMMM yyyy')}</p>

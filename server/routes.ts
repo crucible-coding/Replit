@@ -65,6 +65,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ success: true, referrerName: referrer.firstName });
   });
 
+  // Update profile emoji
+  app.patch("/api/user/profile", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { profileEmoji } = req.body;
+    
+    if (!profileEmoji) {
+      return res.status(400).json({ error: "Profile emoji required" });
+    }
+    
+    await db.update(users).set({ profileEmoji }).where(eq(users.id, userId));
+    res.json({ success: true, profileEmoji });
+  });
+
   // Revenue stats for prize fund tracker
   app.get("/api/stats/revenue", async (req, res) => {
     try {
