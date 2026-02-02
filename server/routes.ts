@@ -119,11 +119,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         customerId = customer.id;
       }
 
+      // Pro plan gets 30-day free trial
+      const isProPlan = priceId === 'price_1SwCvl56wLSmsyQC8cIt7Rim' || 
+                        priceId === 'price_1SwCvm56wLSmsyQCp5YgqlKk';
+      const trialDays = isProPlan ? 30 : undefined;
+      
       const session = await stripeService.createCheckoutSession(
         customerId,
         priceId,
         `${req.protocol}://${req.get('host')}/dashboard?success=true`,
-        `${req.protocol}://${req.get('host')}/pricing?canceled=true`
+        `${req.protocol}://${req.get('host')}/pricing?canceled=true`,
+        trialDays
       );
       res.json({ url: session.url });
     } catch (error) {

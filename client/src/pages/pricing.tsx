@@ -52,9 +52,10 @@ export default function Pricing() {
       price: "$19",
       period: "/month",
       description: "Unlock your full potential",
-      features: ["All 20+ Challenges", "AI Code Reviews", "Priority Grading", "Pro Badge", "Detailed Feedback"],
+      features: ["First Month FREE", "All 30 Challenges", "AI Code Reviews", "Priority Grading", "Pro Badge"],
       featured: true,
-      stripeName: "Crucible Pro"
+      stripeName: "Crucible Pro",
+      trial: true
     },
     {
       name: "Elite",
@@ -121,8 +122,8 @@ export default function Pricing() {
               >
                 {plan.featured && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-4">
-                      <Crown className="w-3 h-3 mr-1" /> Most Popular
+                    <Badge className="bg-green-500 text-white px-4">
+                      <Sparkles className="w-3 h-3 mr-1" /> First Month FREE
                     </Badge>
                   </div>
                 )}
@@ -149,7 +150,7 @@ export default function Pricing() {
                 <Button 
                   data-testid={`button-subscribe-${plan.name.toLowerCase()}`}
                   onClick={() => handleSubscribe(plan)}
-                  disabled={checkout.isPending || (plan.stripeName && isLoading)}
+                  disabled={checkout.isPending || !!(plan.stripeName && isLoading)}
                   className={`w-full py-6 text-lg font-semibold ${
                     plan.featured 
                       ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25'
@@ -160,6 +161,10 @@ export default function Pricing() {
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : plan.name === "Free" ? (
                     "Get Started"
+                  ) : plan.name === "Pro" ? (
+                    <>
+                      <Sparkles className="w-5 h-5 mr-2" /> Start Free Trial
+                    </>
                   ) : (
                     <>
                       <Zap className="w-5 h-5 mr-2" /> Subscribe Now
