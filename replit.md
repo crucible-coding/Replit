@@ -16,7 +16,10 @@ Crucible is a monetizable competitive coding platform where users solve programm
 
 ## Grand Prize Contest
 
-First person to complete ALL 30 challenges with 90%+ AI scores becomes a **Crucible Developer**.
+First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer positions:
+- **1st Place:** Lead Developer
+- **2nd Place:** Developer  
+- **3rd Place:** Developer
 
 ## Challenge Stats
 
