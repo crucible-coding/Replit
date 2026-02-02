@@ -200,6 +200,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const { challengeId, content } = req.body;
       const userId = req.user.claims.sub;
       
+      // Validate content
+      if (!content || typeof content !== 'string') {
+        return res.status(400).json({ message: "Code content is required" });
+      }
+      if (content.length > 50000) {
+        return res.status(400).json({ message: "Submission too large (max 50KB)" });
+      }
+      if (content.length < 10) {
+        return res.status(400).json({ message: "Submission too short" });
+      }
+      
       // Get challenge for grading
       const challenge = await storage.getChallenge(challengeId);
       if (!challenge) {

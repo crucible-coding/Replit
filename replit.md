@@ -2,88 +2,114 @@
 
 ## Overview
 
-Crucible is a monetizable competitive coding platform where users solve programming challenges, get AI-powered code reviews with instant 0-100 scores, and compete on a global leaderboard. Built with a dark fire/metal aesthetic.
+Crucible is a monetizable competitive coding platform where users solve programming challenges, get AI-powered code reviews with instant 0-100 scores, and compete on a global leaderboard. 
 
-**Business Model:**
-- Free tier: 7 challenges, basic leaderboard
-- Pro ($19/mo): All 20+ challenges, AI code reviews, priority grading
-- Elite ($39/mo): Everything in Pro + mentoring, custom challenges
+**Tagline:** "Who needs college when you got Crucible?"
 
-## User Preferences
+## Business Model
 
-Preferred communication style: Simple, everyday language.
+| Plan | Price | Features |
+|------|-------|----------|
+| Free | $0 | 7 challenges, basic leaderboard |
+| Pro | $19/mo | All 30 challenges, AI reviews, priority grading |
+| Elite | $39/mo | Everything + mentoring, custom challenges |
 
-## Recent Changes
+## Grand Prize Contest
 
-- Added AI-powered code grading using OpenAI integration
-- Integrated Stripe for subscription payments (Pro $19/mo, Elite $39/mo)
-- Added premium challenges with paywall (13 premium, 7 free)
-- Added pricing section on landing page
-- Added "Upgrade" button in navbar for logged-in users
-- Premium challenges show golden "PRO" badge and require subscription
+First person to complete ALL 30 challenges with 90%+ AI scores becomes a **Crucible Developer**.
+
+## Challenge Stats
+
+| Difficulty | Count | Total Points |
+|------------|-------|--------------|
+| Easy | 5 | 70 XP |
+| Medium | 7 | 295 XP |
+| Hard | 18 | 2,790 XP |
+| **Total** | **30** | **3,155 XP** |
+
+### Killer Challenges (Hard Tier)
+- B-Tree Implementation (150 pts)
+- Garbage Collector (200 pts)
+- Distributed Consensus - Raft (250 pts)
+- Regex Engine (180 pts)
+- LSM Tree Storage Engine (220 pts)
+- Neural Network from Scratch (200 pts)
+- Lock-Free Queue (190 pts)
+- Load Balancer (210 pts)
+- TCP from UDP (230 pts)
+- Database Query Optimizer (250 pts)
 
 ## Key Features
 
-1. **20+ Coding Challenges** - Easy to Hard difficulty, various categories
-2. **AI Code Grading** - Instant 0-100 score with detailed feedback
-3. **Global Leaderboard** - Compete and rank against other users
-4. **Premium Content** - Unlock advanced challenges with subscription
-5. **Stripe Payments** - Secure checkout for Pro/Elite subscriptions
+1. **AI Code Grading** - Instant 0-100 scores via OpenAI with detailed feedback
+2. **Premium Paywall** - 23 premium challenges require subscription
+3. **Global Leaderboard** - Compete for top ranks
+4. **Referral System** - Earn free Pro months for inviting friends
+5. **Stripe Payments** - Secure subscription billing
 
-## System Architecture
+## Tech Stack
 
-### Frontend (React + TypeScript)
-- **Routing**: Wouter
-- **State**: TanStack React Query
-- **Styling**: Tailwind CSS + shadcn/ui
-- **Animations**: Framer Motion
+### Frontend
+- React 18 + TypeScript
+- Wouter (routing)
+- TanStack React Query
+- Tailwind CSS + shadcn/ui
+- Framer Motion
 
-### Backend (Node.js + Express)
-- **Database**: PostgreSQL with Drizzle ORM
-- **Auth**: Replit OIDC (Google, GitHub, etc.)
-- **Payments**: Stripe integration
-- **AI**: OpenAI via Replit AI Integrations
+### Backend
+- Node.js + Express
+- PostgreSQL + Drizzle ORM
+- Replit Auth (OIDC)
+- Stripe Integration
+- OpenAI API (AI grading)
 
-### Key Routes
-- `/` - Landing page with pricing
-- `/dashboard` - Challenge browser
-- `/challenge/:id` - Challenge detail + submission
-- `/leaderboard` - Global rankings
-- `/pricing` - Subscription plans
-- `/profile` - User stats + submission history
+## Routes
 
-### Database Tables
-- `users` - User profiles with Stripe customer ID
-- `challenges` - Coding challenges (isPremium flag)
-- `submissions` - User submissions with AI scores
+| Path | Description | Auth |
+|------|-------------|------|
+| `/` | Landing page with pricing | No |
+| `/dashboard` | Challenge browser | Yes |
+| `/challenge/:id` | Challenge detail + submit | Yes |
+| `/leaderboard` | Global rankings | Yes |
+| `/referral` | Invite friends + contest | Yes |
+| `/pricing` | Subscription plans | No |
+| `/profile` | User stats | Yes |
 
-### API Endpoints
-- `GET /api/challenges` - List all challenges
-- `GET /api/challenges/:id` - Get challenge (blocks premium for free users)
-- `POST /api/submissions` - Submit solution (triggers AI grading)
-- `GET /api/leaderboard` - Get rankings
-- `GET /api/user/subscription` - Check user tier
-- `POST /api/stripe/checkout` - Create Stripe checkout session
-- `GET /api/stripe/products` - List subscription products
+## API Endpoints
 
-## Environment Variables
+### Challenges
+- `GET /api/challenges` - List all
+- `GET /api/challenges/:id` - Get one (premium validated)
+- `POST /api/challenges` - Create (admin)
 
-Required:
-- `DATABASE_URL` - PostgreSQL connection string
-- `SESSION_SECRET` - Session encryption key
-- `AI_INTEGRATIONS_OPENAI_API_KEY` - OpenAI API key (auto-configured)
-- Stripe keys (auto-configured via integration)
+### Submissions
+- `GET /api/submissions` - User's submissions
+- `POST /api/submissions` - Submit code (AI graded)
+
+### Payments
+- `GET /api/stripe/products` - List products
+- `POST /api/stripe/checkout` - Create checkout session
+- `POST /api/stripe/portal` - Customer portal
+
+### Referrals
+- `GET /api/user/referral` - Get referral stats
+- `POST /api/user/referral/generate` - Generate code
+- `POST /api/user/referral/apply` - Apply referral code
+
+## Security
+
+- Premium access validated server-side
+- userId derived from auth token (not client)
+- Submission size limit: 50KB
+- Stripe webhook signature verification
 
 ## Development
 
 ```bash
-npm run dev          # Start development server
-npm run db:push      # Push schema changes to database
+npm run dev          # Start dev server (port 5000)
+npm run db:push      # Push schema changes
 ```
 
-## Future Ideas
+## User Preferences
 
-- Fire Light Initiative (audio generation project - separate)
-- More challenge categories
-- Team competitions
-- Code execution sandbox
+Communication style: Simple, everyday language.
