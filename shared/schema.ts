@@ -1,18 +1,70 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { relations } from "drizzle-orm";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Export Auth Models
+export * from "./models/auth";
+import { users } from "./models/auth";
+
+// === TABLE DEFINITIONS ===
+
+export const challenges = pgTable("challenges", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  difficulty: text("difficulty").notNull(), // Easy, Medium, Hard
+  category: text("category").notNull(),
+  points: integer("points").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const submissions = pgTable("submissions", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(), // References users.id (which is varchar from auth schema)
+  challengeId: integer("challenge_id").notNull().references(() => challenges.id),
+  content: text("content").notNull(),
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  feedback: text("feedback"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// === RELATIONS ===
+
+export const challengesRelations = relations(challenges, ({ many }) => ({
+  submissions: many(submissions),
+}));
+
+export const submissionsRelations = relations(submissions, ({ one }) => ({
+  challenge: one(challenges, {
+    fields: [submissions.challengeId],
+    references: [challenges.id],
+  }),
+  user: one(users, {
+    fields: [submissions.userId],
+    references: [users.id],
+  }),
+}));
+
+// === BASE SCHEMAS ===
+
+export const insertChallengeSchema = createInsertSchema(challenges).omit({ id: true, createdAt: true });
+export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, feedback: true });
+
+// === EXPLICIT API CONTRACT TYPES ===
+
+// Base types
+export type Challenge = typeof challenges.$inferSelect;
+export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
+export type Submission = typeof submissions.$inferSelect;
+export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+
+// Request types
+export type CreateChallengeRequest = InsertChallenge;
+export type CreateSubmissionRequest = InsertSubmission;
+export type UpdateSubmissionStatusRequest = { status: string; feedback?: string };
+
+// Response types
+export type ChallengeResponse = Challenge;
+export type SubmissionResponse = Submission & { challenge?: Challenge; user?: typeof users.$inferSelect };
+export type LeaderboardEntry = { username: string; totalPoints: number; rank: number };
