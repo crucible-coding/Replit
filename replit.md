@@ -1,71 +1,89 @@
-# Crucible - Skill Assessment Platform
+# Crucible - Competitive Coding Challenge Platform
 
 ## Overview
 
-Crucible is a full-stack skill assessment and challenge platform where users complete coding/technical challenges, submit solutions for review, and compete on a global leaderboard. The application features a dark, fire/metal/tech aesthetic ("Crucible" theme) with Replit authentication integration.
+Crucible is a monetizable competitive coding platform where users solve programming challenges, get AI-powered code reviews with instant 0-100 scores, and compete on a global leaderboard. Built with a dark fire/metal aesthetic.
 
-The platform allows users to browse challenges by difficulty, submit solutions, track their progress, and see their ranking. Admin functionality for reviewing submissions is exposed at `/review` for demonstration purposes.
+**Business Model:**
+- Free tier: 7 challenges, basic leaderboard
+- Pro ($19/mo): All 20+ challenges, AI code reviews, priority grading
+- Elite ($39/mo): Everything in Pro + mentoring, custom challenges
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+- Added AI-powered code grading using OpenAI integration
+- Integrated Stripe for subscription payments (Pro $19/mo, Elite $39/mo)
+- Added premium challenges with paywall (13 premium, 7 free)
+- Added pricing section on landing page
+- Added "Upgrade" button in navbar for logged-in users
+- Premium challenges show golden "PRO" badge and require subscription
+
+## Key Features
+
+1. **20+ Coding Challenges** - Easy to Hard difficulty, various categories
+2. **AI Code Grading** - Instant 0-100 score with detailed feedback
+3. **Global Leaderboard** - Compete and rank against other users
+4. **Premium Content** - Unlock advanced challenges with subscription
+5. **Stripe Payments** - Secure checkout for Pro/Elite subscriptions
+
 ## System Architecture
 
-### Frontend Architecture
-- **Framework**: React 18 with TypeScript
-- **Routing**: Wouter (lightweight React router)
-- **State Management**: TanStack React Query for server state caching and synchronization
-- **Styling**: Tailwind CSS with CSS variables for theming, shadcn/ui component library (New York style)
-- **Animations**: Framer Motion for page transitions and interactions
-- **Build Tool**: Vite with custom plugins for Replit integration
+### Frontend (React + TypeScript)
+- **Routing**: Wouter
+- **State**: TanStack React Query
+- **Styling**: Tailwind CSS + shadcn/ui
+- **Animations**: Framer Motion
 
-### Backend Architecture
-- **Runtime**: Node.js with Express
-- **Language**: TypeScript (ESM modules)
-- **API Pattern**: RESTful endpoints with Zod schema validation
-- **Session Management**: Express-session with PostgreSQL store (connect-pg-simple)
+### Backend (Node.js + Express)
+- **Database**: PostgreSQL with Drizzle ORM
+- **Auth**: Replit OIDC (Google, GitHub, etc.)
+- **Payments**: Stripe integration
+- **AI**: OpenAI via Replit AI Integrations
 
-### Data Layer
-- **Database**: PostgreSQL
-- **ORM**: Drizzle ORM with drizzle-zod for schema-to-validation integration
-- **Schema Location**: `shared/schema.ts` contains all table definitions
-- **Migrations**: Drizzle Kit with `db:push` command
+### Key Routes
+- `/` - Landing page with pricing
+- `/dashboard` - Challenge browser
+- `/challenge/:id` - Challenge detail + submission
+- `/leaderboard` - Global rankings
+- `/pricing` - Subscription plans
+- `/profile` - User stats + submission history
 
-### Authentication
-- **Provider**: Replit OpenID Connect (OIDC) integration
-- **Strategy**: Passport.js with openid-client
-- **Session Storage**: PostgreSQL-backed sessions
-- **User Storage**: Automatic user upsert on login via `authStorage`
+### Database Tables
+- `users` - User profiles with Stripe customer ID
+- `challenges` - Coding challenges (isPremium flag)
+- `submissions` - User submissions with AI scores
 
-### Shared Code Pattern
-- `shared/` directory contains schemas and API route contracts used by both frontend and backend
-- `shared/routes.ts` defines typed API contracts with Zod schemas for input/output validation
-- Path aliases: `@/` maps to `client/src/`, `@shared/` maps to `shared/`
+### API Endpoints
+- `GET /api/challenges` - List all challenges
+- `GET /api/challenges/:id` - Get challenge (blocks premium for free users)
+- `POST /api/submissions` - Submit solution (triggers AI grading)
+- `GET /api/leaderboard` - Get rankings
+- `GET /api/user/subscription` - Check user tier
+- `POST /api/stripe/checkout` - Create Stripe checkout session
+- `GET /api/stripe/products` - List subscription products
 
-### Build System
-- Development: Vite dev server with HMR proxied through Express
-- Production: Vite builds frontend to `dist/public`, esbuild bundles server to `dist/index.cjs`
-- Server dependencies are selectively bundled to reduce cold start times
+## Environment Variables
 
-## External Dependencies
+Required:
+- `DATABASE_URL` - PostgreSQL connection string
+- `SESSION_SECRET` - Session encryption key
+- `AI_INTEGRATIONS_OPENAI_API_KEY` - OpenAI API key (auto-configured)
+- Stripe keys (auto-configured via integration)
 
-### Database
-- **PostgreSQL**: Primary database, connection via `DATABASE_URL` environment variable
-- Tables: `users`, `sessions` (auth), `challenges`, `submissions`
+## Development
 
-### Authentication Services
-- **Replit OIDC**: Identity provider at `https://replit.com/oidc`
-- Requires `REPL_ID` and `SESSION_SECRET` environment variables
+```bash
+npm run dev          # Start development server
+npm run db:push      # Push schema changes to database
+```
 
-### UI Component Libraries
-- **Radix UI**: Headless component primitives for accessibility
-- **shadcn/ui**: Pre-styled component collection built on Radix
-- **Lucide React**: Icon library
+## Future Ideas
 
-### Key NPM Packages
-- `drizzle-orm` / `drizzle-kit`: Database ORM and migration tooling
-- `@tanstack/react-query`: Async state management
-- `framer-motion`: Animation library
-- `date-fns`: Date formatting utilities
-- `zod`: Runtime type validation
+- Fire Light Initiative (audio generation project - separate)
+- More challenge categories
+- Team competitions
+- Code execution sandbox

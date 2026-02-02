@@ -7,19 +7,26 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronLeft, Trophy, Clock, Send, Loader2 } from "lucide-react";
+import { ChevronLeft, Trophy, Clock, Send, Loader2, Lock, Crown, Zap } from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 
 export default function ChallengeDetail() {
   const [match, params] = useRoute("/challenge/:id");
   const [, setLocation] = useLocation();
   const id = params ? parseInt(params.id) : 0;
   
-  const { data: challenge, isLoading } = useChallenge(id);
+  const { data: challenge, isLoading, error } = useChallenge(id);
+  const { data: subscription } = useQuery<{ tier: string }>({
+    queryKey: ['/api/user/subscription'],
+  });
   const { mutate: submit, isPending: isSubmitting } = useCreateSubmission();
   const { toast } = useToast();
   const [content, setContent] = useState("");
+
+  const isPremiumLocked = challenge?.isPremium && subscription?.tier === 'free';
 
   if (isLoading) {
     return (
@@ -45,6 +52,11 @@ export default function ChallengeDetail() {
   }
 
   const handleSubmit = () => {
+    if (isPremiumLocked) {
+      setLocation("/pricing");
+      return;
+    }
+
     if (!content.trim()) {
       toast({ title: "Error", description: "Submission cannot be empty", variant: "destructive" });
       return;
@@ -53,13 +65,15 @@ export default function ChallengeDetail() {
     submit({ 
       challengeId: challenge.id, 
       content,
-      userId: "" // Handled by backend from auth context
+      userId: ""
     }, {
-      onSuccess: () => {
+      onSuccess: (data: any) => {
+        const score = data?.aiScore;
+        const passed = data?.status === 'approved';
         toast({ 
-          title: "Submission Received!", 
-          description: "Your code has been submitted for review.",
-          className: "bg-green-500/10 border-green-500/20 text-green-100"
+          title: passed ? "Challenge Completed!" : "Keep Trying!", 
+          description: score ? `AI Score: ${score}/100 - ${data?.aiReview}` : "Your code has been submitted for review.",
+          className: passed ? "bg-green-500/10 border-green-500/20 text-green-100" : "bg-yellow-500/10 border-yellow-500/20"
         });
         setLocation("/profile");
       },
@@ -82,11 +96,39 @@ export default function ChallengeDetail() {
           variant="ghost" 
           onClick={() => setLocation("/dashboard")}
           className="mb-8 text-muted-foreground hover:text-primary"
+          data-testid="button-back"
         >
           <ChevronLeft className="w-4 h-4 mr-2" /> Back to Challenges
         </Button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Premium Paywall Overlay */}
+        {isPremiumLocked && (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mb-8 p-8 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-500/30 text-center"
+          >
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/20 mb-4">
+              <Lock className="w-8 h-8 text-amber-500" />
+            </div>
+            <h2 className="text-2xl font-display font-bold mb-2">Premium Challenge</h2>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              This challenge requires a Pro or Elite subscription. Upgrade now to unlock all 13+ premium challenges and AI-powered code reviews.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link href="/pricing">
+                <Button className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold px-8 py-6 text-lg" data-testid="button-upgrade-paywall">
+                  <Crown className="w-5 h-5 mr-2" /> Upgrade to Pro - $19/mo
+                </Button>
+              </Link>
+              <Button variant="outline" onClick={() => setLocation("/dashboard")} data-testid="button-browse-free">
+                Browse Free Challenges
+              </Button>
+            </div>
+          </motion.div>
+        )}
+
+        <div className={`grid grid-cols-1 lg:grid-cols-3 gap-8 ${isPremiumLocked ? 'opacity-50 pointer-events-none' : ''}`}>
           {/* Challenge Info */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
@@ -101,6 +143,11 @@ export default function ChallengeDetail() {
                 <span className={`font-mono text-sm font-bold ${difficultyColor}`}>
                   {challenge.difficulty}
                 </span>
+                {challenge.isPremium && (
+                  <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold">
+                    <Crown className="w-3 h-3 mr-1" /> PRO
+                  </Badge>
+                )}
               </div>
               <h1 className="text-4xl font-display font-bold mb-6 leading-tight">
                 {challenge.title}
@@ -119,23 +166,25 @@ export default function ChallengeDetail() {
                 Submit Solution
               </h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Paste your code, GitHub gist, or solution URL below.
+                Write your solution below. Our AI will grade it instantly and provide detailed feedback.
               </p>
               <Textarea 
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="// Paste your solution here..."
                 className="font-mono text-sm min-h-[200px] bg-background/50 border-white/10 focus:border-primary/50 mb-4"
+                data-testid="textarea-solution"
               />
               <div className="flex justify-end">
                 <Button 
                   onClick={handleSubmit} 
                   disabled={isSubmitting}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-6 text-lg font-semibold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all"
+                  data-testid="button-submit-solution"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-5 h-5 mr-2 animate-spin" /> Submitting...
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" /> AI Grading...
                     </>
                   ) : (
                     <>
@@ -179,13 +228,20 @@ export default function ChallengeDetail() {
             </Card>
 
             <div className="bg-accent/5 border border-accent/10 rounded-xl p-6">
-              <h4 className="font-bold text-accent mb-2">Tips for Success</h4>
-              <ul className="text-sm text-muted-foreground space-y-2 list-disc list-inside">
-                <li>Read requirements carefully</li>
-                <li>Consider edge cases</li>
-                <li>Write clean, documented code</li>
-              </ul>
+              <h4 className="font-bold text-accent mb-2 flex items-center gap-2">
+                <Zap className="w-4 h-4" /> AI-Powered Grading
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                Get instant feedback scored 0-100 on correctness, code quality, and efficiency.
+              </p>
             </div>
+
+            {!isPremiumLocked && challenge.isPremium && (
+              <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-center">
+                <Crown className="w-6 h-6 text-amber-500 mx-auto mb-2" />
+                <p className="text-sm text-amber-200 font-medium">Premium Challenge Unlocked</p>
+              </div>
+            )}
           </motion.div>
         </div>
       </div>
