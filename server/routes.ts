@@ -765,6 +765,314 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // ===== APP LIBRARY =====
+
+  // Get all apps (with filtering and sorting)
+  app.get("/api/apps", async (req, res) => {
+    try {
+      const { category, language, sort, search } = req.query;
+      
+      let query = `
+        SELECT a.*, 
+          u.username as author_username,
+          u.first_name as author_first_name,
+          COALESCE(AVG(r.rating), 0) as avg_rating,
+          COUNT(DISTINCT r.id) as rating_count
+        FROM apps a
+        LEFT JOIN users u ON a.author_id = u.id
+        LEFT JOIN app_ratings r ON a.id = r.app_id
+        WHERE 1=1
+      `;
+      
+      const params: any[] = [];
+      let paramIndex = 1;
+      
+      if (category && category !== 'all') {
+        query += ` AND a.category = $${paramIndex++}`;
+        params.push(category);
+      }
+      
+      if (language && language !== 'all') {
+        query += ` AND a.language = $${paramIndex++}`;
+        params.push(language);
+      }
+      
+      if (search) {
+        query += ` AND (LOWER(a.title) LIKE $${paramIndex} OR LOWER(a.description) LIKE $${paramIndex++})`;
+        params.push(`%${String(search).toLowerCase()}%`);
+      }
+      
+      query += ` GROUP BY a.id, u.username, u.first_name`;
+      
+      // Sorting
+      if (sort === 'popular') {
+        query += ` ORDER BY a.downloads DESC`;
+      } else if (sort === 'rating') {
+        query += ` ORDER BY avg_rating DESC`;
+      } else if (sort === 'newest') {
+        query += ` ORDER BY a.created_at DESC`;
+      } else {
+        query += ` ORDER BY a.downloads DESC`; // Default to popular
+      }
+      
+      const result = await db.execute(sql.raw(query));
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching apps:", error);
+      res.status(500).json({ error: "Failed to fetch apps" });
+    }
+  });
+
+  // Get single app by ID
+  app.get("/api/apps/:id", async (req, res) => {
+    try {
+      const appId = parseInt(req.params.id);
+      
+      const result = await db.execute(sql`
+        SELECT a.*, 
+          u.username as author_username,
+          u.first_name as author_first_name,
+          COALESCE(AVG(r.rating), 0) as avg_rating,
+          COUNT(DISTINCT r.id) as rating_count
+        FROM apps a
+        LEFT JOIN users u ON a.author_id = u.id
+        LEFT JOIN app_ratings r ON a.id = r.app_id
+        WHERE a.id = ${appId}
+        GROUP BY a.id, u.username, u.first_name
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "App not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error fetching app:", error);
+      res.status(500).json({ error: "Failed to fetch app" });
+    }
+  });
+
+  // Create new app (requires auth)
+  app.post("/api/apps", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { title, description, category, language, code, thumbnailUrl } = req.body;
+      
+      if (!title || !description || !category || !language || !code) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      const result = await db.execute(sql`
+        INSERT INTO apps (author_id, title, description, category, language, code, thumbnail_url)
+        VALUES (${userId}, ${title}, ${description}, ${category}, ${language}, ${code}, ${thumbnailUrl || null})
+        RETURNING *
+      `);
+      
+      res.status(201).json(result.rows[0]);
+    } catch (error) {
+      console.error("Error creating app:", error);
+      res.status(500).json({ error: "Failed to create app" });
+    }
+  });
+
+  // Update app (only author can update)
+  app.put("/api/apps/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const appId = parseInt(req.params.id);
+      const { title, description, category, language, code, thumbnailUrl } = req.body;
+      
+      // Check ownership
+      const existing = await db.execute(sql`SELECT * FROM apps WHERE id = ${appId}`);
+      if (existing.rows.length === 0) {
+        return res.status(404).json({ error: "App not found" });
+      }
+      if ((existing.rows[0] as any).author_id !== userId) {
+        return res.status(403).json({ error: "Not authorized to update this app" });
+      }
+      
+      const result = await db.execute(sql`
+        UPDATE apps SET 
+          title = ${title},
+          description = ${description},
+          category = ${category},
+          language = ${language},
+          code = ${code},
+          thumbnail_url = ${thumbnailUrl || null},
+          updated_at = NOW()
+        WHERE id = ${appId}
+        RETURNING *
+      `);
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error updating app:", error);
+      res.status(500).json({ error: "Failed to update app" });
+    }
+  });
+
+  // Delete app (only author can delete)
+  app.delete("/api/apps/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const appId = parseInt(req.params.id);
+      
+      // Check ownership
+      const existing = await db.execute(sql`SELECT * FROM apps WHERE id = ${appId}`);
+      if (existing.rows.length === 0) {
+        return res.status(404).json({ error: "App not found" });
+      }
+      if ((existing.rows[0] as any).author_id !== userId) {
+        return res.status(403).json({ error: "Not authorized to delete this app" });
+      }
+      
+      // Delete ratings first
+      await db.execute(sql`DELETE FROM app_ratings WHERE app_id = ${appId}`);
+      await db.execute(sql`DELETE FROM apps WHERE id = ${appId}`);
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting app:", error);
+      res.status(500).json({ error: "Failed to delete app" });
+    }
+  });
+
+  // Download app (increment download count)
+  app.post("/api/apps/:id/download", async (req, res) => {
+    try {
+      const appId = parseInt(req.params.id);
+      
+      const result = await db.execute(sql`
+        UPDATE apps SET downloads = downloads + 1
+        WHERE id = ${appId}
+        RETURNING code, title
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "App not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error downloading app:", error);
+      res.status(500).json({ error: "Failed to download app" });
+    }
+  });
+
+  // Rate an app (requires auth)
+  app.post("/api/apps/:id/rate", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const appId = parseInt(req.params.id);
+      const { rating, review } = req.body;
+      
+      if (!rating || rating < 1 || rating > 5) {
+        return res.status(400).json({ error: "Rating must be between 1 and 5" });
+      }
+      
+      // Check if user already rated
+      const existing = await db.execute(sql`
+        SELECT * FROM app_ratings WHERE app_id = ${appId} AND user_id = ${userId}
+      `);
+      
+      if (existing.rows.length > 0) {
+        // Update existing rating
+        await db.execute(sql`
+          UPDATE app_ratings SET rating = ${rating}, review = ${review || null}
+          WHERE app_id = ${appId} AND user_id = ${userId}
+        `);
+      } else {
+        // Create new rating
+        await db.execute(sql`
+          INSERT INTO app_ratings (app_id, user_id, rating, review)
+          VALUES (${appId}, ${userId}, ${rating}, ${review || null})
+        `);
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error rating app:", error);
+      res.status(500).json({ error: "Failed to rate app" });
+    }
+  });
+
+  // Get ratings for an app
+  app.get("/api/apps/:id/ratings", async (req, res) => {
+    try {
+      const appId = parseInt(req.params.id);
+      
+      const result = await db.execute(sql`
+        SELECT r.*, u.username, u.first_name
+        FROM app_ratings r
+        LEFT JOIN users u ON r.user_id = u.id
+        WHERE r.app_id = ${appId}
+        ORDER BY r.created_at DESC
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching ratings:", error);
+      res.status(500).json({ error: "Failed to fetch ratings" });
+    }
+  });
+
+  // Get user's apps
+  app.get("/api/apps/user/:userId", async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      
+      const result = await db.execute(sql`
+        SELECT a.*, 
+          COALESCE(AVG(r.rating), 0) as avg_rating,
+          COUNT(DISTINCT r.id) as rating_count
+        FROM apps a
+        LEFT JOIN app_ratings r ON a.id = r.app_id
+        WHERE a.author_id = ${userId}
+        GROUP BY a.id
+        ORDER BY a.created_at DESC
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching user apps:", error);
+      res.status(500).json({ error: "Failed to fetch user apps" });
+    }
+  });
+
+  // Get app categories
+  app.get("/api/apps/meta/categories", async (req, res) => {
+    res.json([
+      { id: 'games', name: 'Games', icon: 'gamepad' },
+      { id: 'tools', name: 'Tools & Utilities', icon: 'wrench' },
+      { id: 'education', name: 'Education', icon: 'graduation-cap' },
+      { id: 'productivity', name: 'Productivity', icon: 'briefcase' },
+      { id: 'entertainment', name: 'Entertainment', icon: 'music' },
+      { id: 'finance', name: 'Finance', icon: 'dollar-sign' },
+      { id: 'social', name: 'Social', icon: 'users' },
+      { id: 'other', name: 'Other', icon: 'box' }
+    ]);
+  });
+
+  // Get programming languages
+  app.get("/api/apps/meta/languages", async (req, res) => {
+    res.json([
+      { id: 'javascript', name: 'JavaScript' },
+      { id: 'python', name: 'Python' },
+      { id: 'typescript', name: 'TypeScript' },
+      { id: 'java', name: 'Java' },
+      { id: 'cpp', name: 'C++' },
+      { id: 'csharp', name: 'C#' },
+      { id: 'go', name: 'Go' },
+      { id: 'rust', name: 'Rust' },
+      { id: 'ruby', name: 'Ruby' },
+      { id: 'php', name: 'PHP' },
+      { id: 'swift', name: 'Swift' },
+      { id: 'kotlin', name: 'Kotlin' },
+      { id: 'html', name: 'HTML/CSS' },
+      { id: 'other', name: 'Other' }
+    ]);
+  });
+
   // Seed data
   await seedDatabase();
 
