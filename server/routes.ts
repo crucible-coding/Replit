@@ -159,10 +159,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       
       const userName = `${user.firstName || 'Anonymous'} ${user.lastName?.charAt(0) || ''}`.trim();
       
-      // Only allow text color for Chess Gods
+      // Only allow whitelisted text colors for Chess Gods
+      const ALLOWED_COLORS = ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', 'rainbow'];
       let finalTextColor = null;
       const userBadges = JSON.parse(user.badges || '[]');
-      if (userBadges.includes('chess_god') && textColor) {
+      if (userBadges.includes('chess_god') && textColor && ALLOWED_COLORS.includes(textColor)) {
         finalTextColor = textColor;
       }
       

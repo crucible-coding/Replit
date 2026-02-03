@@ -226,30 +226,47 @@ export default function ChessGame() {
         const isSelected = selectedSquare === square;
         const isValidMove = validMoves.includes(square);
         const isCheck = game.isCheck() && piece?.type === 'k' && piece.color === game.turn();
+        const isLastMove = moveHistory.length > 0;
 
         squares.push(
           <motion.div
             key={square}
             className={`
-              aspect-square flex items-center justify-center cursor-pointer relative
-              ${isLight ? 'bg-amber-100 dark:bg-amber-200' : 'bg-amber-700 dark:bg-amber-800'}
-              ${isSelected ? 'ring-4 ring-primary ring-inset' : ''}
-              ${isCheck ? 'bg-red-500' : ''}
+              aspect-square flex items-center justify-center cursor-pointer relative transition-all duration-150
+              ${isLight 
+                ? 'bg-gradient-to-br from-amber-50 to-amber-100' 
+                : 'bg-gradient-to-br from-amber-600 to-amber-700'}
+              ${isSelected ? 'ring-4 ring-primary ring-inset shadow-lg shadow-primary/30' : ''}
+              ${isCheck ? 'bg-gradient-to-br from-red-400 to-red-600 animate-pulse' : ''}
+              ${isValidMove && piece ? 'ring-2 ring-red-400 ring-inset' : ''}
             `}
             onClick={() => handleSquareClick(square)}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
             data-testid={`square-${square}`}
           >
             {piece && (
-              <span className={`text-3xl md:text-4xl lg:text-5xl select-none ${piece.color === 'w' ? 'drop-shadow-md' : ''}`}>
+              <span 
+                className={`text-4xl md:text-5xl lg:text-6xl select-none
+                  ${piece.color === 'w' 
+                    ? 'text-white' 
+                    : 'text-gray-900'}
+                `}
+              >
                 {PIECE_SYMBOLS[piece.color][piece.type]}
               </span>
             )}
-            {isValidMove && (
-              <div className={`absolute inset-0 flex items-center justify-center ${piece ? 'ring-4 ring-primary/50 ring-inset' : ''}`}>
-                {!piece && <div className="w-3 h-3 rounded-full bg-primary/40" />}
-              </div>
+            {isValidMove && !piece && (
+              <div className="w-4 h-4 rounded-full bg-primary/50 shadow-lg shadow-primary/30" />
+            )}
+            {/* Square label for corners */}
+            {col === 0 && (
+              <span className={`absolute left-1 top-1 text-xs font-bold opacity-40 ${isLight ? 'text-amber-700' : 'text-amber-200'}`}>
+                {8 - row}
+              </span>
+            )}
+            {row === 7 && (
+              <span className={`absolute right-1 bottom-1 text-xs font-bold opacity-40 ${isLight ? 'text-amber-700' : 'text-amber-200'}`}>
+                {String.fromCharCode(97 + col)}
+              </span>
             )}
           </motion.div>
         );
@@ -282,9 +299,15 @@ export default function ChessGame() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Game Board */}
           <div className="lg:col-span-2">
-            <Card className="p-4 bg-card">
-              <div className="grid grid-cols-8 gap-0 border-2 border-amber-900 rounded overflow-hidden max-w-lg mx-auto">
-                {renderBoard()}
+            <Card className="p-6 bg-gradient-to-br from-card to-card/80 border-amber-900/20">
+              <div className="relative">
+                {/* Board frame */}
+                <div className="absolute -inset-3 bg-gradient-to-br from-amber-800 via-amber-900 to-amber-950 rounded-xl shadow-2xl" />
+                <div className="absolute -inset-2 bg-gradient-to-br from-amber-700 to-amber-800 rounded-lg" />
+                {/* Actual board */}
+                <div className="relative grid grid-cols-8 gap-0 rounded-md overflow-hidden max-w-lg mx-auto shadow-inner">
+                  {renderBoard()}
+                </div>
               </div>
 
               {/* Status Bar */}

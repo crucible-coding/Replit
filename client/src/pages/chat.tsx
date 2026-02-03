@@ -228,7 +228,7 @@ export default function GlobalChat() {
               <Button 
                 onClick={handleSend} 
                 disabled={!message.trim() || sendMessage.isPending}
-                data-testid="button-send-message"
+                data-testid="button-send-chat"
               >
                 <Send className="w-4 h-4" />
               </Button>

@@ -17,6 +17,7 @@ import Referral from "@/pages/referral";
 import ReferralLeaderboard from "@/pages/referral-leaderboard";
 import Chess from "@/pages/chess";
 import GlobalChat from "@/pages/chat";
+import Downloads from "@/pages/downloads";
 import Investors from "@/pages/investors";
 import VideoPage from "@/pages/video";
 import NotFound from "@/pages/not-found";
@@ -75,6 +76,9 @@ function Router() {
       </Route>
       <Route path="/chat">
         <ProtectedRoute component={GlobalChat} />
+      </Route>
+      <Route path="/downloads">
+        <ProtectedRoute component={Downloads} />
       </Route>
 
       {/* Fallback */}
