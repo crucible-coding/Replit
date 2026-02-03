@@ -26,9 +26,9 @@ First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer p
 | Difficulty | Count | Total Points |
 |------------|-------|--------------|
 | Easy | 5 | 70 XP |
-| Medium | 7 | 295 XP |
-| Hard | 18 | 2,790 XP |
-| **Total** | **30** | **3,155 XP** |
+| Medium | 9 | 390 XP |
+| Hard | 22 | 3,800 XP |
+| **Total** | **36** | **4,260 XP** |
 
 ### Killer Challenges (Hard Tier)
 - B-Tree Implementation (150 pts)
@@ -41,6 +41,14 @@ First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer p
 - Load Balancer (210 pts)
 - TCP from UDP (230 pts)
 - Database Query Optimizer (250 pts)
+- AI Music Generator (300 pts)
+
+### Blockchain Challenges
+- Create Your Own ERC-20 Token (45 pts) - Medium
+- Build a Crypto Faucet (50 pts) - Medium
+- Implement a DEX (180 pts) - Hard
+- Build a Blockchain from Scratch (250 pts) - Hard
+- AI-Powered Crypto Trading Bot (280 pts) - Hard
 
 ## Key Features
 
@@ -49,6 +57,7 @@ First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer p
 3. **Global Leaderboard** - Compete for top ranks
 4. **Referral System** - Earn free Pro months for inviting friends
 5. **Stripe Payments** - Secure subscription billing
+6. **Crypto Payments** - NOWPayments integration (300+ cryptocurrencies, 0.5% fee)
 
 ## Tech Stack
 
@@ -89,10 +98,16 @@ First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer p
 - `GET /api/submissions` - User's submissions
 - `POST /api/submissions` - Submit code (AI graded)
 
-### Payments
+### Payments (Stripe)
 - `GET /api/stripe/products` - List products
 - `POST /api/stripe/checkout` - Create checkout session
 - `POST /api/stripe/portal` - Customer portal
+
+### Payments (Crypto)
+- `GET /api/crypto/status` - Check if crypto enabled
+- `GET /api/crypto/currencies` - List supported coins
+- `POST /api/crypto/checkout` - Create crypto payment invoice
+- `POST /api/crypto/webhook` - IPN callback from NOWPayments
 
 ### Referrals
 - `GET /api/user/referral` - Get referral stats

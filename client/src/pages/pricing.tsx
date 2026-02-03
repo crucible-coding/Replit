@@ -55,9 +55,9 @@ export default function Pricing() {
   const cryptoCheckout = useMutation({
     mutationFn: async ({ plan, currency }: { plan: string; currency: string }) => {
       const res = await apiRequest('/api/crypto/checkout', 'POST', { plan, currency });
-      return res;
+      return res as unknown as { invoiceUrl: string };
     },
-    onSuccess: (data: { invoiceUrl: string }) => {
+    onSuccess: (data) => {
       if (data?.invoiceUrl) window.location.href = data.invoiceUrl;
     },
     onError: () => {
@@ -245,6 +245,74 @@ export default function Pricing() {
           </p>
         </motion.div>
       </div>
+
+      <Dialog open={cryptoDialogOpen} onOpenChange={setCryptoDialogOpen}>
+        <DialogContent data-testid="dialog-crypto-payment" className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bitcoin className="w-5 h-5 text-orange-500" />
+              Pay with Cryptocurrency
+            </DialogTitle>
+            <DialogDescription>
+              Choose your preferred cryptocurrency. You'll be redirected to complete payment.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Select Cryptocurrency</label>
+              <Select value={selectedCrypto} onValueChange={setSelectedCrypto}>
+                <SelectTrigger data-testid="select-crypto-currency">
+                  <SelectValue placeholder="Select crypto" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(currenciesData?.currencies || popularCryptos).slice(0, 20).map((crypto) => (
+                    <SelectItem key={crypto} value={crypto}>
+                      {crypto.toUpperCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="bg-muted/50 rounded-lg p-4 text-sm">
+              <div className="flex justify-between mb-2">
+                <span className="text-muted-foreground">Plan:</span>
+                <span className="font-medium">{selectedPlan.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Payment:</span>
+                <span className="font-medium text-orange-500">{selectedCrypto.toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex gap-3">
+            <Button 
+              variant="outline" 
+              onClick={() => setCryptoDialogOpen(false)}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button 
+              data-testid="button-confirm-crypto"
+              onClick={confirmCryptoPayment}
+              disabled={cryptoCheckout.isPending}
+              className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+            >
+              {cryptoCheckout.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <Bitcoin className="w-4 h-4 mr-2" />
+                  Continue
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
