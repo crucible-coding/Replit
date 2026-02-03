@@ -2,12 +2,14 @@ import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Zap, Sparkles, Loader2, Bitcoin } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Check, Zap, Sparkles, Loader2, Bitcoin, Copy, Mail } from "lucide-react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 interface Product {
   id: string;
@@ -16,9 +18,17 @@ interface Product {
   prices: { id: string; unit_amount: number; currency: string; recurring: { interval: string } | null }[];
 }
 
+interface CryptoWallets {
+  wallets: Record<string, string>;
+  contactEmail: string;
+  instructions: string;
+}
+
 export default function Pricing() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [cryptoDialogOpen, setCryptoDialogOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<{ name: string; price: number } | null>(null);
   
   const { data: productsData, isLoading } = useQuery<{ products: Product[] }>({
     queryKey: ['/api/stripe/products'],
@@ -26,6 +36,11 @@ export default function Pricing() {
 
   const { data: cryptoStatus } = useQuery<{ enabled: boolean }>({
     queryKey: ['/api/crypto/status'],
+  });
+
+  const { data: cryptoWallets } = useQuery<CryptoWallets>({
+    queryKey: ['/api/crypto/wallets'],
+    enabled: cryptoStatus?.enabled,
   });
 
   const checkout = useMutation({
@@ -41,25 +56,18 @@ export default function Pricing() {
     }
   });
 
-  const cryptoCheckout = useMutation({
-    mutationFn: async (plan: string) => {
-      const res = await apiRequest('/api/crypto/checkout', 'POST', { plan });
-      return res as unknown as { checkoutUrl: string };
-    },
-    onSuccess: (data) => {
-      if (data?.checkoutUrl) window.location.href = data.checkoutUrl;
-    },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to create crypto payment. Please try again.", variant: "destructive" });
-    }
-  });
-
-  const handleCryptoCheckout = (planKey: string) => {
+  const handleCryptoCheckout = (planName: string, price: number) => {
     if (!user) {
       window.location.href = '/api/login';
       return;
     }
-    cryptoCheckout.mutate(planKey);
+    setSelectedPlan({ name: planName, price });
+    setCryptoDialogOpen(true);
+  };
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copied!", description: `${label} address copied to clipboard.` });
   };
 
   const plans = [
