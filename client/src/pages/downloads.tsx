@@ -2,25 +2,25 @@ import { Layout } from "@/components/layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Video, FileVideo } from "lucide-react";
+import { Download, Video, FileVideo, Share } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Downloads() {
-  const handleDownload = async () => {
-    try {
-      const response = await fetch('/api/download/video/chess-promo.mp4');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'crucible-chess-promo.mp4';
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Download failed:', error);
-      window.open('/api/download/video/chess-promo.mp4', '_blank');
+  const videoUrl = window.location.origin + '/videos/chess-promo.mp4';
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Crucible Chess Promo',
+          text: 'Check out this chess game!',
+          url: videoUrl,
+        });
+      } catch (err) {
+        window.location.href = videoUrl;
+      }
+    } else {
+      window.location.href = videoUrl;
     }
   };
 
@@ -53,13 +53,17 @@ export default function Downloads() {
             </div>
             
             <Button 
-              onClick={handleDownload}
+              onClick={handleShare}
               size="lg"
               className="w-full bg-gradient-to-r from-primary to-orange-600 hover:from-primary/90 hover:to-orange-500" 
               data-testid="button-download-video"
             >
-              <Download className="w-5 h-5 mr-2" /> Download to Phone
+              <Share className="w-5 h-5 mr-2" /> Save Video
             </Button>
+            
+            <p className="text-xs text-muted-foreground">
+              Tap above, then select "Save Video" from the share menu
+            </p>
           </div>
         </Card>
       </div>
