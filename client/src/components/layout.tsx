@@ -10,7 +10,8 @@ import {
   X,
   Crown,
   Users,
-  MessageCircle
+  MessageCircle,
+  MessageSquare
 } from "lucide-react";
 import { SiChessdotcom } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/leaderboard" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Leaderboard</Link>
                 <Link href="/chess" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chess</Link>
                 <Link href="/chat" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chat</Link>
+                <Link href="/messages" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">DMs</Link>
                 <Link href="/profile" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Profile</Link>
                 
                 <Link href="/pricing">
@@ -124,6 +126,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <NavLink href="/leaderboard" icon={Trophy}>Leaderboard</NavLink>
                   <NavLink href="/chess" icon={Crown}>Chess vs AI</NavLink>
                   <NavLink href="/chat" icon={MessageCircle}>Chat</NavLink>
+                  <NavLink href="/messages" icon={MessageSquare}>DMs</NavLink>
                   <NavLink href="/referral" icon={Users}>Invite Friends</NavLink>
                   <NavLink href="/profile" icon={User}>Profile</NavLink>
                   <NavLink href="/pricing" icon={Crown}>Upgrade to Pro</NavLink>

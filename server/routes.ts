@@ -638,6 +638,133 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ tier });
   });
 
+  // ===== DIRECT MESSAGES =====
+  
+  // Get all conversations (users you've messaged with)
+  app.get("/api/dm/conversations", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    try {
+      const result = await db.execute(sql`
+        SELECT DISTINCT 
+          CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END as other_user_id,
+          (SELECT content FROM direct_messages dm2 
+           WHERE (dm2.sender_id = ${userId} AND dm2.receiver_id = CASE WHEN dm.sender_id = ${userId} THEN dm.receiver_id ELSE dm.sender_id END)
+              OR (dm2.receiver_id = ${userId} AND dm2.sender_id = CASE WHEN dm.sender_id = ${userId} THEN dm.receiver_id ELSE dm.sender_id END)
+           ORDER BY dm2.created_at DESC LIMIT 1) as last_message,
+          (SELECT created_at FROM direct_messages dm2 
+           WHERE (dm2.sender_id = ${userId} AND dm2.receiver_id = CASE WHEN dm.sender_id = ${userId} THEN dm.receiver_id ELSE dm.sender_id END)
+              OR (dm2.receiver_id = ${userId} AND dm2.sender_id = CASE WHEN dm.sender_id = ${userId} THEN dm.receiver_id ELSE dm.sender_id END)
+           ORDER BY dm2.created_at DESC LIMIT 1) as last_message_at,
+          (SELECT COUNT(*) FROM direct_messages dm2 
+           WHERE dm2.sender_id = CASE WHEN dm.sender_id = ${userId} THEN dm.receiver_id ELSE dm.sender_id END
+             AND dm2.receiver_id = ${userId} AND dm2.read = false) as unread_count
+        FROM direct_messages dm
+        WHERE sender_id = ${userId} OR receiver_id = ${userId}
+        ORDER BY last_message_at DESC
+      `);
+      
+      // Get user info for each conversation
+      const conversations = [];
+      for (const row of result.rows as any[]) {
+        const [otherUser] = await db.select().from(users).where(eq(users.id, row.other_user_id));
+        if (otherUser) {
+          conversations.push({
+            id: row.other_user_id,
+            user: {
+              id: otherUser.id,
+              firstName: otherUser.firstName,
+              lastName: otherUser.lastName,
+              profileEmoji: otherUser.profileEmoji,
+              badges: JSON.parse(otherUser.badges || '[]')
+            },
+            lastMessage: row.last_message,
+            lastMessageAt: row.last_message_at,
+            unreadCount: parseInt(row.unread_count || '0')
+          });
+        }
+      }
+      res.json(conversations);
+    } catch (error) {
+      console.error("Error fetching conversations:", error);
+      res.status(500).json({ error: "Failed to fetch conversations" });
+    }
+  });
+
+  // Get messages with a specific user
+  app.get("/api/dm/:userId", isAuthenticated, async (req: any, res) => {
+    const currentUserId = req.user.claims.sub;
+    const otherUserId = req.params.userId;
+    
+    try {
+      const result = await db.execute(sql`
+        SELECT * FROM direct_messages 
+        WHERE (sender_id = ${currentUserId} AND receiver_id = ${otherUserId})
+           OR (sender_id = ${otherUserId} AND receiver_id = ${currentUserId})
+        ORDER BY created_at ASC
+      `);
+      
+      // Mark messages as read
+      await db.execute(sql`
+        UPDATE direct_messages SET read = true 
+        WHERE sender_id = ${otherUserId} AND receiver_id = ${currentUserId} AND read = false
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ error: "Failed to fetch messages" });
+    }
+  });
+
+  // Send a direct message
+  app.post("/api/dm/:userId", isAuthenticated, async (req: any, res) => {
+    const senderId = req.user.claims.sub;
+    const receiverId = req.params.userId;
+    const { content } = req.body;
+    
+    if (!content || content.trim().length === 0) {
+      return res.status(400).json({ error: "Message content required" });
+    }
+    
+    if (content.length > 2000) {
+      return res.status(400).json({ error: "Message too long (max 2000 chars)" });
+    }
+    
+    try {
+      const result = await db.execute(sql`
+        INSERT INTO direct_messages (sender_id, receiver_id, content)
+        VALUES (${senderId}, ${receiverId}, ${content.trim()})
+        RETURNING *
+      `);
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
+  // Get all users (for starting new conversations)
+  app.get("/api/dm/users/list", isAuthenticated, async (req: any, res) => {
+    const currentUserId = req.user.claims.sub;
+    try {
+      const allUsers = await db.select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileEmoji: users.profileEmoji,
+        badges: users.badges
+      }).from(users).where(sql`${users.id} != ${currentUserId}`);
+      
+      res.json(allUsers.map(u => ({
+        ...u,
+        badges: JSON.parse(u.badges || '[]')
+      })));
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
   // Seed data
   await seedDatabase();
 
