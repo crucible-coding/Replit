@@ -3,9 +3,7 @@ import { Request, Response } from "express";
 
 const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
 
-const PAYPAL_API_URL = process.env.NODE_ENV === 'production' 
-  ? 'https://api-m.paypal.com' 
-  : 'https://api-m.sandbox.paypal.com';
+const PAYPAL_API_URL = 'https://api-m.paypal.com';
 
 export function isPayPalEnabled(): boolean {
   return !!(PAYPAL_CLIENT_ID && PAYPAL_CLIENT_SECRET);
