@@ -772,50 +772,52 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const { category, language, sort, search } = req.query;
       
-      let query = `
+      // Build conditions array for WHERE clause
+      const conditions: any[] = [];
+      
+      if (category && category !== 'all') {
+        conditions.push(sql`a.category = ${String(category)}`);
+      }
+      
+      if (language && language !== 'all') {
+        conditions.push(sql`a.language = ${String(language)}`);
+      }
+      
+      if (search) {
+        const searchPattern = `%${String(search).toLowerCase()}%`;
+        conditions.push(sql`(LOWER(a.title) LIKE ${searchPattern} OR LOWER(a.description) LIKE ${searchPattern})`);
+      }
+      
+      // Build the WHERE clause
+      const whereClause = conditions.length > 0 
+        ? sql`WHERE ${sql.join(conditions, sql` AND `)}`
+        : sql``;
+      
+      // Determine sort order
+      let orderClause;
+      if (sort === 'rating') {
+        orderClause = sql`ORDER BY avg_rating DESC`;
+      } else if (sort === 'newest') {
+        orderClause = sql`ORDER BY a.created_at DESC`;
+      } else {
+        orderClause = sql`ORDER BY a.downloads DESC`;
+      }
+      
+      const result = await db.execute(sql`
         SELECT a.*, 
-          u.username as author_username,
           u.first_name as author_first_name,
+          u.last_name as author_last_name,
+          u.email as author_email,
           COALESCE(AVG(r.rating), 0) as avg_rating,
           COUNT(DISTINCT r.id) as rating_count
         FROM apps a
         LEFT JOIN users u ON a.author_id = u.id
         LEFT JOIN app_ratings r ON a.id = r.app_id
-        WHERE 1=1
-      `;
+        ${whereClause}
+        GROUP BY a.id, u.first_name, u.last_name, u.email
+        ${orderClause}
+      `);
       
-      const params: any[] = [];
-      let paramIndex = 1;
-      
-      if (category && category !== 'all') {
-        query += ` AND a.category = $${paramIndex++}`;
-        params.push(category);
-      }
-      
-      if (language && language !== 'all') {
-        query += ` AND a.language = $${paramIndex++}`;
-        params.push(language);
-      }
-      
-      if (search) {
-        query += ` AND (LOWER(a.title) LIKE $${paramIndex} OR LOWER(a.description) LIKE $${paramIndex++})`;
-        params.push(`%${String(search).toLowerCase()}%`);
-      }
-      
-      query += ` GROUP BY a.id, u.username, u.first_name`;
-      
-      // Sorting
-      if (sort === 'popular') {
-        query += ` ORDER BY a.downloads DESC`;
-      } else if (sort === 'rating') {
-        query += ` ORDER BY avg_rating DESC`;
-      } else if (sort === 'newest') {
-        query += ` ORDER BY a.created_at DESC`;
-      } else {
-        query += ` ORDER BY a.downloads DESC`; // Default to popular
-      }
-      
-      const result = await db.execute(sql.raw(query));
       res.json(result.rows);
     } catch (error) {
       console.error("Error fetching apps:", error);
@@ -830,15 +832,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       
       const result = await db.execute(sql`
         SELECT a.*, 
-          u.username as author_username,
           u.first_name as author_first_name,
+          u.last_name as author_last_name,
+          u.email as author_email,
           COALESCE(AVG(r.rating), 0) as avg_rating,
           COUNT(DISTINCT r.id) as rating_count
         FROM apps a
         LEFT JOIN users u ON a.author_id = u.id
         LEFT JOIN app_ratings r ON a.id = r.app_id
         WHERE a.id = ${appId}
-        GROUP BY a.id, u.username, u.first_name
+        GROUP BY a.id, u.first_name, u.last_name, u.email
       `);
       
       if (result.rows.length === 0) {
@@ -1002,7 +1005,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const appId = parseInt(req.params.id);
       
       const result = await db.execute(sql`
-        SELECT r.*, u.username, u.first_name
+        SELECT r.*, u.first_name, u.last_name, u.email
         FROM app_ratings r
         LEFT JOIN users u ON r.user_id = u.id
         WHERE r.app_id = ${appId}
