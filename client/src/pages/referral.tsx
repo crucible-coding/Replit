@@ -37,8 +37,8 @@ export default function Referral() {
 
   const generateCode = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('/api/user/referral/generate', 'POST');
-      return response;
+      const response = await apiRequest('POST', '/api/user/referral/generate');
+      return response.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/user/referral'] });

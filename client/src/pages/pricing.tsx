@@ -45,8 +45,8 @@ export default function Pricing() {
 
   const checkout = useMutation({
     mutationFn: async (priceId: string) => {
-      const res = await apiRequest('/api/stripe/checkout', 'POST', { priceId });
-      return res;
+      const res = await apiRequest('POST', '/api/stripe/checkout', { priceId });
+      return res.json();
     },
     onSuccess: (data: { url: string }) => {
       if (data?.url) window.location.href = data.url;
