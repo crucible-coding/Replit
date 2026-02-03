@@ -8,20 +8,9 @@ import { motion } from "framer-motion";
 export default function Downloads() {
   const videoUrl = window.location.origin + '/videos/chess-promo.mp4';
 
-  const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Crucible Chess Promo',
-          text: 'Check out this chess game!',
-          url: videoUrl,
-        });
-      } catch (err) {
-        window.location.href = videoUrl;
-      }
-    } else {
-      window.location.href = videoUrl;
-    }
+  const handleSave = () => {
+    // Open video directly in browser - iOS Safari will show native player with save option
+    window.location.href = videoUrl;
   };
 
   return (
@@ -53,7 +42,7 @@ export default function Downloads() {
             </div>
             
             <Button 
-              onClick={handleShare}
+              onClick={handleSave}
               size="lg"
               className="w-full bg-gradient-to-r from-primary to-orange-600 hover:from-primary/90 hover:to-orange-500" 
               data-testid="button-download-video"
