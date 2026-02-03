@@ -2,11 +2,27 @@ import { Layout } from "@/components/layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Video } from "lucide-react";
+import { Download, Video, FileVideo } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Downloads() {
-  const downloadUrl = "/api/download/video/chess-promo.mp4";
+  const handleDownload = async () => {
+    try {
+      const response = await fetch('/api/download/video/chess-promo.mp4');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'crucible-chess-promo.mp4';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+      window.open('/api/download/video/chess-promo.mp4', '_blank');
+    }
+  };
 
   return (
     <Layout>
@@ -25,30 +41,25 @@ export default function Downloads() {
         </motion.div>
 
         <Card className="p-6 bg-card">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 items-center text-center">
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+              <FileVideo className="w-12 h-12 text-white" />
+            </div>
+            
             <div>
               <h3 className="font-bold text-lg mb-1">Chess vs AI Promo</h3>
               <p className="text-sm text-muted-foreground mb-2">8-second hype video for TikTok/YouTube Shorts</p>
-              <Badge variant="secondary" className="text-xs">MP4 (9:16 vertical)</Badge>
+              <Badge variant="secondary" className="text-xs">MP4 (9:16 vertical) - 6.5 MB</Badge>
             </div>
             
-            <video 
-              src="/videos/chess-promo.mp4" 
-              controls 
-              className="w-full rounded-lg bg-black"
-              playsInline
-              data-testid="video-player"
-            />
-            
-            <a href={downloadUrl} className="w-full">
-              <Button className="w-full" data-testid="button-download-video">
-                <Download className="w-4 h-4 mr-2" /> Download Video
-              </Button>
-            </a>
-            
-            <p className="text-xs text-center text-muted-foreground">
-              Tap "Download Video" - your phone will save it to Files/Downloads
-            </p>
+            <Button 
+              onClick={handleDownload}
+              size="lg"
+              className="w-full bg-gradient-to-r from-primary to-orange-600 hover:from-primary/90 hover:to-orange-500" 
+              data-testid="button-download-video"
+            >
+              <Download className="w-5 h-5 mr-2" /> Download to Phone
+            </Button>
           </div>
         </Card>
       </div>
