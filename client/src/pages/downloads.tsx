@@ -2,15 +2,30 @@ import { Layout } from "@/components/layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Video, FileVideo, Share } from "lucide-react";
+import { Download, Video, FileVideo, Copy, Check } from "lucide-react";
 import { motion } from "framer-motion";
+import { useState } from "react";
 
 export default function Downloads() {
+  const [copied, setCopied] = useState(false);
   const videoUrl = window.location.origin + '/videos/chess-promo.mp4';
 
-  const handleSave = () => {
-    // Open video directly in browser - iOS Safari will show native player with save option
-    window.location.href = videoUrl;
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(videoUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      // Fallback for older browsers
+      const input = document.createElement('input');
+      input.value = videoUrl;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   return (
@@ -41,17 +56,29 @@ export default function Downloads() {
               <Badge variant="secondary" className="text-xs">MP4 (9:16 vertical) - 6.5 MB</Badge>
             </div>
             
-            <Button 
-              onClick={handleSave}
-              size="lg"
-              className="w-full bg-gradient-to-r from-primary to-orange-600 hover:from-primary/90 hover:to-orange-500" 
-              data-testid="button-download-video"
-            >
-              <Share className="w-5 h-5 mr-2" /> Save Video
-            </Button>
+            {/* Copyable Link */}
+            <div className="w-full bg-muted/50 rounded-lg p-3 border">
+              <p className="text-xs text-muted-foreground mb-2">Copy this link and paste in Chrome/Safari:</p>
+              <div className="flex gap-2 items-center">
+                <code className="flex-1 text-xs bg-background p-2 rounded border overflow-x-auto whitespace-nowrap" data-testid="text-video-url">
+                  {videoUrl}
+                </code>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={handleCopy}
+                  data-testid="button-copy-link"
+                >
+                  {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
             
             <p className="text-xs text-muted-foreground">
-              Tap above, then select "Save Video" from the share menu
+              1. Copy link above<br/>
+              2. Open Chrome or Safari<br/>
+              3. Paste link and go<br/>
+              4. Tap and hold video → Save
             </p>
           </div>
         </Card>
