@@ -110,14 +110,81 @@ export default function Landing() {
           </div>
         </div>
 
+        {/* Chess vs AI Arcade Section */}
+        <div className="container mx-auto px-4 py-16 relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-950/80 via-stone-900/90 to-stone-950 border border-amber-500/30 shadow-2xl shadow-amber-500/10"
+          >
+            {/* Animated chess pattern background */}
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute inset-0" style={{
+                backgroundImage: `repeating-conic-gradient(from 0deg, #fbbf24 0deg 90deg, transparent 90deg 180deg)`,
+                backgroundSize: '60px 60px',
+              }} />
+            </div>
+            
+            <div className="relative z-10 p-8 md:p-12 flex flex-col md:flex-row items-center gap-8">
+              {/* Chess Icon */}
+              <div className="relative">
+                <div className="w-32 h-32 md:w-40 md:h-40 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/50">
+                  <span className="text-7xl md:text-8xl filter drop-shadow-lg">♚</span>
+                </div>
+                <div className="absolute -top-2 -right-2 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold animate-pulse shadow-lg shadow-red-500/50">
+                  NEW
+                </div>
+              </div>
+              
+              {/* Content */}
+              <div className="flex-1 text-center md:text-left">
+                <Badge className="mb-3 bg-amber-500/20 text-amber-400 border-amber-500/30">
+                  <Swords className="w-3 h-3 mr-1" /> Arcade Mode
+                </Badge>
+                <h2 className="text-3xl md:text-4xl font-display font-bold mb-3 text-white">
+                  Chess vs <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">AI</span>
+                </h2>
+                <p className="text-amber-100/70 mb-4 max-w-lg">
+                  Battle our 4-tier AI from Beginner to Impossible. Earn exclusive badges, XP, and unlock 
+                  <span className="text-amber-400 font-semibold"> rainbow chat colors</span> by defeating the ultimate Chess God mode.
+                </p>
+                <div className="flex flex-wrap gap-2 justify-center md:justify-start mb-6">
+                  {['Chess Rookie', 'Chess Warrior', 'Chess Master', 'Chess God'].map((badge, i) => (
+                    <span key={badge} className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      i === 3 
+                        ? 'bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 text-white animate-pulse' 
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}>
+                      {badge}
+                    </span>
+                  ))}
+                </div>
+                <a href="/api/login">
+                  <Button size="lg" className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-black font-bold px-8 rounded-full shadow-lg shadow-amber-500/30" data-testid="button-play-chess">
+                    <Swords className="w-5 h-5 mr-2" /> Play Now - It's Free
+                  </Button>
+                </a>
+              </div>
+              
+              {/* Floating chess pieces decoration */}
+              <div className="hidden lg:block absolute right-8 top-1/2 -translate-y-1/2 text-6xl opacity-20 space-y-2">
+                <div className="animate-bounce" style={{ animationDelay: '0s' }}>♜</div>
+                <div className="animate-bounce" style={{ animationDelay: '0.2s' }}>♞</div>
+                <div className="animate-bounce" style={{ animationDelay: '0.4s' }}>♝</div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
         {/* Features Grid */}
         <div className="container mx-auto px-4 py-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
               {
                 icon: Code2,
-                title: "20+ Challenges",
-                desc: "From easy warmups to hard algorithmic problems. Real interview-style questions."
+                title: "36 Challenges",
+                desc: "From easy warmups to blockchain & AI challenges. Real interview-style questions that matter."
               },
               {
                 icon: Cpu,
@@ -138,7 +205,7 @@ export default function Landing() {
                 transition={{ duration: 0.5, delay: i * 0.1 + 0.4 }}
                 className="bg-card/50 backdrop-blur-sm border border-white/5 p-8 rounded-2xl hover:bg-card hover:border-primary/20 transition-all duration-300 group"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-6">
                   <feature.icon className="w-6 h-6 text-primary" />
                 </div>
                 <h3 className="text-xl font-display font-bold mb-3 text-foreground">{feature.title}</h3>
@@ -330,6 +397,63 @@ export default function Landing() {
             <p className="text-sm text-muted-foreground italic">
               "Who needs college when you got Crucible?"
             </p>
+          </motion.div>
+        </div>
+
+        {/* Global Community Chat Section */}
+        <div className="container mx-auto px-4 py-16">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-950/80 via-indigo-900/60 to-slate-950 border border-purple-500/30 p-8 md:p-12"
+          >
+            <div className="absolute inset-0 opacity-20">
+              <div className="absolute top-10 left-10 w-32 h-32 bg-purple-500 rounded-full blur-3xl" />
+              <div className="absolute bottom-10 right-10 w-40 h-40 bg-blue-500 rounded-full blur-3xl" />
+            </div>
+            
+            <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
+              <div className="flex-1 text-center md:text-left">
+                <Badge className="mb-3 bg-purple-500/20 text-purple-300 border-purple-500/30">
+                  <Users className="w-3 h-3 mr-1" /> Community
+                </Badge>
+                <h2 className="text-3xl md:text-4xl font-display font-bold mb-3 text-white">
+                  Global <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">Developer Chat</span>
+                </h2>
+                <p className="text-purple-100/70 mb-6 max-w-lg">
+                  Connect with coders worldwide in real-time. Share tips, celebrate wins, and flex your 
+                  <span className="font-semibold text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-yellow-400 via-green-400 via-blue-400 to-purple-400"> rainbow text</span> when you beat the Chess God.
+                </p>
+                <a href="/api/login">
+                  <Button size="lg" className="bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-400 hover:to-pink-500 text-white font-bold px-8 rounded-full shadow-lg shadow-purple-500/30" data-testid="button-join-chat">
+                    <Users className="w-5 h-5 mr-2" /> Join the Community
+                  </Button>
+                </a>
+              </div>
+              
+              {/* Mock Chat Preview */}
+              <div className="w-full md:w-80 bg-black/40 rounded-2xl p-4 border border-purple-500/20">
+                <div className="space-y-3">
+                  {[
+                    { name: 'Alex K.', msg: 'Just hit 95% on the B-Tree challenge!', color: 'text-white' },
+                    { name: 'Sarah M.', msg: 'Anyone got tips for Raft consensus?', color: 'text-white' },
+                    { name: 'ChessGod99', msg: 'Beat impossible mode 🔥', color: 'bg-gradient-to-r from-red-400 via-yellow-400 via-green-400 to-purple-400 bg-clip-text text-transparent' },
+                  ].map((chat, i) => (
+                    <div key={i} className="flex gap-2 text-sm">
+                      <span className="font-semibold text-purple-400">{chat.name}</span>
+                      <span className={chat.color}>{chat.msg}</span>
+                    </div>
+                  ))}
+                  <div className="flex gap-2 items-center">
+                    <div className="flex-1 h-8 bg-white/10 rounded-lg" />
+                    <div className="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center">
+                      <ArrowRight className="w-4 h-4 text-white" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </motion.div>
         </div>
 
