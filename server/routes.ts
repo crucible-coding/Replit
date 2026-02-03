@@ -265,40 +265,103 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         }
       }
 
-      // Anti-cheat analysis
+      // Enhanced Anti-cheat Analysis
       let suspiciousFlag = false;
       let suspiciousReason = "";
       const reasons: string[] = [];
+      let cheatScore = 0; // 0-100, higher = more suspicious
       
       const typed = typedCharCount || 0;
       const pasted = pastedCharCount || 0;
       const timeSpent = timeSpentSeconds || 0;
       const totalChars = content.length;
+      const codeLines = content.split('\n').length;
       
+      // === PASTE DETECTION ===
       // Flag 1: Almost entirely pasted code (>90% pasted)
       if (totalChars > 50 && pasted > 0 && (pasted / totalChars) > 0.9) {
         reasons.push("Code appears to be mostly pasted (>90%)");
+        cheatScore += 30;
+      } else if (totalChars > 50 && pasted > 0 && (pasted / totalChars) > 0.7) {
+        reasons.push("High paste ratio detected (>70%)");
+        cheatScore += 15;
       }
       
+      // === TIME-BASED DETECTION ===
       // Flag 2: Suspiciously fast submission for difficulty
       const minTimeByDifficulty: Record<string, number> = {
-        "Easy": 30,    // 30 seconds minimum for Easy
-        "Medium": 60,  // 1 minute for Medium
-        "Hard": 120    // 2 minutes for Hard
+        "Easy": 45,     // 45 seconds minimum for Easy
+        "Medium": 90,   // 1.5 minutes for Medium
+        "Hard": 180     // 3 minutes for Hard
       };
-      const minTime = minTimeByDifficulty[challenge.difficulty] || 30;
+      const expectedTimeByDifficulty: Record<string, number> = {
+        "Easy": 300,    // 5 min expected for Easy
+        "Medium": 900,  // 15 min for Medium
+        "Hard": 1800    // 30 min for Hard
+      };
+      const minTime = minTimeByDifficulty[challenge.difficulty] || 45;
+      const expectedTime = expectedTimeByDifficulty[challenge.difficulty] || 300;
+      
       if (timeSpent < minTime && totalChars > 100) {
         reasons.push(`Submitted in ${timeSpent}s (expected >${minTime}s for ${challenge.difficulty})`);
+        cheatScore += 25;
+      } else if (timeSpent < expectedTime * 0.2 && totalChars > 200) {
+        reasons.push(`Unusually fast completion: ${Math.floor(timeSpent/60)}min for ${challenge.difficulty} challenge`);
+        cheatScore += 10;
       }
       
+      // === TYPING PATTERN DETECTION ===
       // Flag 3: No typing detected for substantial code
       if (totalChars > 200 && typed === 0) {
         reasons.push("No typing detected - entire solution was pasted");
+        cheatScore += 35;
       }
       
-      if (reasons.length > 0) {
+      // Flag 4: Typing ratio too low (chars typed vs code length)
+      const typingRatio = totalChars > 0 ? typed / totalChars : 0;
+      if (totalChars > 300 && typingRatio < 0.3 && typed > 0) {
+        reasons.push(`Low typing ratio: ${Math.round(typingRatio * 100)}% of code was typed`);
+        cheatScore += 15;
+      }
+      
+      // === AI-GENERATED CODE PATTERNS ===
+      // Flag 5: Check for common AI code patterns
+      const aiPatterns = [
+        /\/\/ This (function|code|solution|implementation)/i,
+        /\/\/ Here('s| is) (a|the|an) /i,
+        /\/\/ Note: /i,
+        /\/\/ Explanation:/i,
+        /\* @description/,
+        /\/\*\*[\s\S]*?\* This (function|method|class)/,
+      ];
+      const aiPatternMatches = aiPatterns.filter(p => p.test(content)).length;
+      if (aiPatternMatches >= 2) {
+        reasons.push(`AI-style comments detected (${aiPatternMatches} patterns)`);
+        cheatScore += 20;
+      }
+      
+      // Flag 6: Overly verbose/perfect documentation (AI signature)
+      const commentLines = (content.match(/\/\/.*|\/\*[\s\S]*?\*\//g) || []).join('').length;
+      const commentRatio = totalChars > 0 ? commentLines / totalChars : 0;
+      if (commentRatio > 0.4 && codeLines > 20) {
+        reasons.push("Unusually high comment-to-code ratio (possible AI generation)");
+        cheatScore += 10;
+      }
+      
+      // Flag 7: Code complexity vs time spent mismatch
+      const complexityIndicators = (content.match(/function|const|let|var|class|async|await|=>/g) || []).length;
+      const complexityPerMinute = timeSpent > 0 ? complexityIndicators / (timeSpent / 60) : 0;
+      if (complexityPerMinute > 15 && totalChars > 500) {
+        reasons.push(`High code complexity produced too quickly`);
+        cheatScore += 15;
+      }
+      
+      // === FINAL SCORING ===
+      if (cheatScore >= 40) {
         suspiciousFlag = true;
-        suspiciousReason = reasons.join("; ");
+        suspiciousReason = `[CHEAT SCORE: ${cheatScore}/100] ` + reasons.join("; ");
+      } else if (reasons.length > 0) {
+        suspiciousReason = `[CHEAT SCORE: ${cheatScore}/100] ` + reasons.join("; ");
       }
 
       // Create submission with anti-cheat data
