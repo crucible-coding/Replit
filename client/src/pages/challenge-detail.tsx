@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronLeft, Trophy, Clock, Send, Loader2, Lock, Crown, Zap } from "lucide-react";
+import { ChevronLeft, Trophy, Clock, Send, Loader2, Lock, Crown, Zap, Share2, Twitter, Copy, Check } from "lucide-react";
+import { SiReddit } from "react-icons/si";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -61,7 +63,38 @@ export default function ChallengeDetail() {
   const { mutate: submit, isPending: isSubmitting } = useCreateSubmission();
   const { toast } = useToast();
   const [content, setContent] = useState("");
+  const [resultDialog, setResultDialog] = useState<{ open: boolean; score: number; passed: boolean; title: string; review: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const antiCheat = useAntiCheat();
+
+  const getShareUrl = () => {
+    return `${window.location.origin}/challenge/${id}`;
+  };
+
+  const getShareText = (score: number, title: string) => {
+    return `I just scored ${score}/100 on the "${title}" challenge on Crucible! Can you beat my score? Who needs college when you got Crucible?`;
+  };
+
+  const shareToTwitter = () => {
+    if (!resultDialog) return;
+    const text = encodeURIComponent(getShareText(resultDialog.score, resultDialog.title));
+    const url = encodeURIComponent(getShareUrl());
+    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+  };
+
+  const shareToReddit = () => {
+    if (!resultDialog) return;
+    const title = encodeURIComponent(`I scored ${resultDialog.score}/100 on Crucible - Can you beat me?`);
+    const url = encodeURIComponent(getShareUrl());
+    window.open(`https://reddit.com/submit?url=${url}&title=${title}`, '_blank');
+  };
+
+  const copyShareLink = () => {
+    if (!resultDialog) return;
+    navigator.clipboard.writeText(`${getShareText(resultDialog.score, resultDialog.title)} ${getShareUrl()}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const isPremiumLocked = challenge?.isPremium && subscription?.tier === 'free';
 
@@ -112,14 +145,16 @@ export default function ChallengeDetail() {
     }, {
       onSuccess: (data: any) => {
         antiCheat.reset();
-        const score = data?.aiScore;
+        const score = data?.aiScore || 0;
         const passed = data?.status === 'approved';
-        toast({ 
-          title: passed ? "Challenge Completed!" : "Keep Trying!", 
-          description: score ? `AI Score: ${score}/100 - ${data?.aiReview}` : "Your code has been submitted for review.",
-          className: passed ? "bg-green-500/10 border-green-500/20 text-green-100" : "bg-yellow-500/10 border-yellow-500/20"
+        const review = data?.aiReview || '';
+        setResultDialog({ 
+          open: true, 
+          score, 
+          passed, 
+          title: challenge.title,
+          review
         });
-        setLocation("/profile");
       },
       onError: () => {
         toast({ title: "Error", description: "Failed to submit solution", variant: "destructive" });
@@ -135,6 +170,61 @@ export default function ChallengeDetail() {
 
   return (
     <Layout>
+      {/* Result Dialog with Share Buttons */}
+      <Dialog open={resultDialog?.open || false} onOpenChange={(open) => !open && setResultDialog(null)}>
+        <DialogContent className="max-w-md text-center">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-display">
+              {resultDialog?.passed ? "Challenge Completed!" : "Keep Trying!"}
+            </DialogTitle>
+            <DialogDescription>
+              {resultDialog?.passed 
+                ? "Great work! Share your achievement with the world." 
+                : "You're making progress. Review and try again!"}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-6">
+            <div className={`text-6xl font-display font-bold mb-2 ${
+              resultDialog?.passed ? 'text-green-500' : 'text-yellow-500'
+            }`}>
+              {resultDialog?.score}/100
+            </div>
+            <div className="text-muted-foreground mb-4">AI Score</div>
+            {resultDialog?.review && (
+              <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3" data-testid="text-ai-review">
+                {resultDialog.review}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-muted-foreground">Share your score:</p>
+            <div className="flex justify-center gap-3">
+              <Button onClick={shareToTwitter} data-testid="button-share-twitter">
+                <Twitter className="w-4 h-4 mr-2" /> Twitter
+              </Button>
+              <Button onClick={shareToReddit} variant="secondary" data-testid="button-share-reddit">
+                <SiReddit className="w-4 h-4 mr-2" /> Reddit
+              </Button>
+              <Button onClick={copyShareLink} variant="outline" data-testid="button-copy-share">
+                {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                {copied ? "Copied!" : "Copy"}
+              </Button>
+            </div>
+          </div>
+
+          <div className="pt-4 flex gap-3 justify-center">
+            <Button variant="outline" onClick={() => setResultDialog(null)} data-testid="button-try-again">
+              Try Again
+            </Button>
+            <Button onClick={() => setLocation("/profile")} className="bg-primary" data-testid="button-view-profile">
+              View Profile
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         <Button 
           variant="ghost" 

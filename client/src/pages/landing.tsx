@@ -2,16 +2,21 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout";
-import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 export default function Landing() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  
+  const { data: liveStats } = useQuery<{ developers: number; submissions: number; challenges: number }>({
+    queryKey: ['/api/stats/live'],
+    refetchInterval: 30000, // Refresh every 30 seconds
+  });
 
   useEffect(() => {
     if (user) {
@@ -60,11 +65,30 @@ export default function Landing() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-xl text-muted-foreground mb-10 max-w-2xl"
+              className="text-xl text-muted-foreground mb-6 max-w-2xl"
             >
               Master coding through real challenges. Get instant AI feedback on your code. 
               Compete globally and prove your worth.
             </motion.p>
+
+            {/* Live Stats Counter */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.25 }}
+              className="flex flex-wrap justify-center gap-6 mb-10"
+            >
+              <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2">
+                <Users className="w-4 h-4 text-primary" />
+                <span className="font-display font-bold text-primary">{liveStats?.developers || 0}</span>
+                <span className="text-muted-foreground text-sm">developers competing</span>
+              </div>
+              <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-4 py-2">
+                <Code2 className="w-4 h-4 text-accent" />
+                <span className="font-display font-bold text-accent">{liveStats?.submissions || 0}</span>
+                <span className="text-muted-foreground text-sm">submissions graded</span>
+              </div>
+            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 20 }}

@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket, DollarSign, Target } from "lucide-react";
+import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket, DollarSign, Target, Medal } from "lucide-react";
+import { Link } from "wouter";
 import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
 import { useState } from "react";
@@ -204,6 +205,20 @@ export default function Referral() {
               </div>
             )}
           </Card>
+        </motion.div>
+
+        {/* View Leaderboard Link */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+          className="mt-8 text-center"
+        >
+          <Link href="/referral/leaderboard">
+            <Button variant="outline" data-testid="button-view-leaderboard">
+              <Medal className="w-4 h-4 mr-2" /> View Ambassador Leaderboard
+            </Button>
+          </Link>
         </motion.div>
 
         {/* How it Works */}

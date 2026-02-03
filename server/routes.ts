@@ -78,6 +78,54 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({ success: true, profileEmoji });
   });
 
+  // Live stats for landing page
+  app.get("/api/stats/live", async (req, res) => {
+    try {
+      const userCount = await db.execute(sql`SELECT COUNT(*) as count FROM users`);
+      const submissionCount = await db.execute(sql`SELECT COUNT(*) as count FROM submissions`);
+      const challengeCount = await storage.getChallenges();
+      
+      res.json({
+        developers: Number(userCount.rows[0]?.count || 0),
+        submissions: Number(submissionCount.rows[0]?.count || 0),
+        challenges: challengeCount.length
+      });
+    } catch (error) {
+      res.json({ developers: 0, submissions: 0, challenges: 36 });
+    }
+  });
+
+  // Referral leaderboard
+  app.get("/api/leaderboard/referrals", async (req, res) => {
+    try {
+      const result = await db.execute(sql`
+        SELECT 
+          id, 
+          first_name, 
+          last_name, 
+          profile_emoji,
+          COALESCE(referral_count::int, 0) as referral_count
+        FROM users 
+        WHERE referral_count IS NOT NULL AND referral_count::int > 0
+        ORDER BY referral_count::int DESC 
+        LIMIT 50
+      `);
+      
+      res.json({ 
+        leaderboard: result.rows.map((row: any, index: number) => ({
+          rank: index + 1,
+          id: row.id,
+          name: `${row.first_name || 'Anonymous'} ${row.last_name?.charAt(0) || ''}`.trim(),
+          emoji: row.profile_emoji || '',
+          referralCount: Number(row.referral_count || 0)
+        }))
+      });
+    } catch (error) {
+      console.error("Error fetching referral leaderboard:", error);
+      res.json({ leaderboard: [] });
+    }
+  });
+
   // Revenue stats for prize fund tracker
   app.get("/api/stats/revenue", async (req, res) => {
     try {

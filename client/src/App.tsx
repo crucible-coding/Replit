@@ -14,6 +14,7 @@ import Profile from "@/pages/profile";
 import Review from "@/pages/review";
 import Pricing from "@/pages/pricing";
 import Referral from "@/pages/referral";
+import ReferralLeaderboard from "@/pages/referral-leaderboard";
 import Investors from "@/pages/investors";
 import VideoPage from "@/pages/video";
 import NotFound from "@/pages/not-found";
@@ -63,6 +64,9 @@ function Router() {
       <Route path="/video" component={VideoPage} />
       <Route path="/referral">
         <ProtectedRoute component={Referral} />
+      </Route>
+      <Route path="/referral/leaderboard">
+        <ProtectedRoute component={ReferralLeaderboard} />
       </Route>
 
       {/* Fallback */}
