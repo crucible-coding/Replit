@@ -2,12 +2,15 @@ import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Zap, Crown, Sparkles, Loader2 } from "lucide-react";
+import { Check, Zap, Crown, Sparkles, Loader2, Bitcoin } from "lucide-react";
 import { motion } from "framer-motion";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Product {
   id: string;
@@ -19,9 +22,21 @@ interface Product {
 export default function Pricing() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [cryptoDialogOpen, setCryptoDialogOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [selectedCrypto, setSelectedCrypto] = useState<string>("btc");
   
   const { data: productsData, isLoading } = useQuery<{ products: Product[] }>({
     queryKey: ['/api/stripe/products'],
+  });
+
+  const { data: cryptoStatus } = useQuery<{ enabled: boolean }>({
+    queryKey: ['/api/crypto/status'],
+  });
+
+  const { data: currenciesData } = useQuery<{ currencies: string[] }>({
+    queryKey: ['/api/crypto/currencies'],
+    enabled: cryptoStatus?.enabled,
   });
 
   const checkout = useMutation({
@@ -36,6 +51,34 @@ export default function Pricing() {
       toast({ title: "Error", description: "Failed to start checkout. Please try again.", variant: "destructive" });
     }
   });
+
+  const cryptoCheckout = useMutation({
+    mutationFn: async ({ plan, currency }: { plan: string; currency: string }) => {
+      const res = await apiRequest('/api/crypto/checkout', 'POST', { plan, currency });
+      return res;
+    },
+    onSuccess: (data: { invoiceUrl: string }) => {
+      if (data?.invoiceUrl) window.location.href = data.invoiceUrl;
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to create crypto payment. Please try again.", variant: "destructive" });
+    }
+  });
+
+  const handleCryptoCheckout = (planKey: string) => {
+    if (!user) {
+      window.location.href = '/api/login';
+      return;
+    }
+    setSelectedPlan(planKey);
+    setCryptoDialogOpen(true);
+  };
+
+  const confirmCryptoPayment = () => {
+    cryptoCheckout.mutate({ plan: selectedPlan, currency: selectedCrypto });
+  };
+
+  const popularCryptos = ['btc', 'eth', 'ltc', 'doge', 'usdt', 'usdc', 'sol', 'bnb', 'xrp'];
 
   const plans = [
     {
@@ -147,30 +190,45 @@ export default function Pricing() {
                   ))}
                 </ul>
 
-                <Button 
-                  data-testid={`button-subscribe-${plan.name.toLowerCase()}`}
-                  onClick={() => handleSubscribe(plan)}
-                  disabled={checkout.isPending || !!(plan.stripeName && isLoading)}
-                  className={`w-full py-6 text-lg font-semibold ${
-                    plan.featured 
-                      ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25'
-                      : 'bg-secondary hover:bg-secondary/80'
-                  }`}
-                >
-                  {checkout.isPending ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : plan.name === "Free" ? (
-                    "Get Started"
-                  ) : plan.name === "Pro" ? (
-                    <>
-                      <Sparkles className="w-5 h-5 mr-2" /> Start Free Trial
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-5 h-5 mr-2" /> Subscribe Now
-                    </>
+                <div className="space-y-3">
+                  <Button 
+                    data-testid={`button-subscribe-${plan.name.toLowerCase()}`}
+                    onClick={() => handleSubscribe(plan)}
+                    disabled={checkout.isPending || !!(plan.stripeName && isLoading)}
+                    className={`w-full py-6 text-lg font-semibold ${
+                      plan.featured 
+                        ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25'
+                        : 'bg-secondary hover:bg-secondary/80'
+                    }`}
+                  >
+                    {checkout.isPending ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : plan.name === "Free" ? (
+                      "Get Started"
+                    ) : plan.name === "Pro" ? (
+                      <>
+                        <Sparkles className="w-5 h-5 mr-2" /> Start Free Trial
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-5 h-5 mr-2" /> Subscribe Now
+                      </>
+                    )}
+                  </Button>
+                  
+                  {plan.stripeName && cryptoStatus?.enabled && (
+                    <Button 
+                      data-testid={`button-crypto-${plan.name.toLowerCase()}`}
+                      variant="outline"
+                      onClick={() => handleCryptoCheckout(plan.name === "Pro" ? "pro_monthly" : "elite_monthly")}
+                      disabled={cryptoCheckout.isPending}
+                      className="w-full py-4 text-sm border-orange-500/50 text-orange-500 hover:bg-orange-500/10"
+                    >
+                      <Bitcoin className="w-4 h-4 mr-2" />
+                      Pay with Crypto
+                    </Button>
                   )}
-                </Button>
+                </div>
               </Card>
             </motion.div>
           ))}
