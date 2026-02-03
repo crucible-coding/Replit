@@ -5,7 +5,7 @@ import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
-import * as coingateService from "./coingateService";
+import * as bitpayService from "./bitpayService";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
@@ -200,13 +200,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // CoinGate Crypto Routes
+  // BitPay Crypto Routes
   app.get("/api/crypto/status", async (req, res) => {
     try {
-      if (!coingateService.isCoinGateEnabled()) {
+      if (!bitpayService.isBitPayEnabled()) {
         return res.json({ enabled: false, message: "Crypto payments not configured" });
       }
-      res.json({ enabled: true, message: "CoinGate active" });
+      res.json({ enabled: true, message: "BitPay active" });
     } catch (error) {
       res.json({ enabled: false, message: "Crypto service unavailable" });
     }
@@ -214,7 +214,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.get("/api/crypto/currencies", async (req, res) => {
     res.json({ 
-      currencies: ['BTC', 'ETH', 'LTC', 'USDC', 'USDT', 'TRX', 'DOGE', 'XRP'] 
+      currencies: ['BTC', 'BCH', 'ETH', 'DOGE', 'LTC', 'XRP'] 
     });
   });
 
@@ -238,21 +238,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const baseUrl = `${req.protocol}://${req.get('host')}`;
       const orderId = `crucible_${userId}_${plan}_${Date.now()}`;
       
-      const order = await coingateService.createOrder({
+      const invoice = await bitpayService.createInvoice({
+        price: planInfo.amount,
+        currency: 'USD',
         orderId,
-        priceAmount: planInfo.amount,
-        priceCurrency: 'USD',
-        receiveCurrency: 'USD',
-        title: `Crucible ${planInfo.name}`,
-        description: `Crucible ${planInfo.name} Subscription - Unlock all premium challenges`,
-        callbackUrl: `${baseUrl}/api/crypto/webhook`,
-        cancelUrl: `${baseUrl}/pricing?payment=cancelled`,
-        successUrl: `${baseUrl}/dashboard?payment=success`
+        itemDesc: `Crucible ${planInfo.name} Subscription - Unlock all premium challenges`,
+        notificationURL: `${baseUrl}/api/crypto/webhook`,
+        redirectURL: `${baseUrl}/dashboard?payment=success`
       });
       
       res.json({ 
-        checkoutUrl: order.payment_url,
-        orderId: order.id,
+        checkoutUrl: invoice.url,
+        invoiceId: invoice.id,
         plan: planInfo.name,
         amount: planInfo.amount
       });
@@ -264,12 +261,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/crypto/webhook", async (req, res) => {
     try {
-      const { id, status, order_id } = req.body;
+      const { id, status, orderId } = req.body;
       
-      console.log("CoinGate webhook received:", { id, status, order_id });
+      console.log("BitPay webhook received:", { id, status, orderId });
       
-      if (status === 'paid' || status === 'confirmed') {
-        const parts = order_id?.split('_') || [];
+      if (status === 'confirmed' || status === 'complete') {
+        const parts = orderId?.split('_') || [];
         const userId = parts[1];
         const plan = parts[2];
         
