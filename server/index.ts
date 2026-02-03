@@ -5,8 +5,12 @@ import { createServer } from "http";
 import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
+import path from "path";
 
 const app = express();
+
+// Serve static video files from root
+app.use('/videos', express.static(path.resolve(process.cwd(), 'videos')));
 const httpServer = createServer(app);
 
 declare module "http" {
