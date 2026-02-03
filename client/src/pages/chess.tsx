@@ -245,11 +245,14 @@ export default function ChessGame() {
           >
             {piece && (
               <span 
-                className={`text-4xl md:text-5xl lg:text-6xl select-none
-                  ${piece.color === 'w' 
-                    ? 'text-white' 
-                    : 'text-gray-900'}
-                `}
+                className="text-4xl md:text-5xl lg:text-6xl select-none"
+                style={{
+                  color: piece.color === 'w' ? '#ffffff' : '#1a1a1a',
+                  textShadow: piece.color === 'w' 
+                    ? '0 0 3px #000, 0 0 5px #000, 1px 1px 2px #000, -1px -1px 2px #000' 
+                    : '0 0 2px #fff, 0 0 4px #fff',
+                  WebkitTextStroke: piece.color === 'w' ? '1px #333' : '0.5px #666',
+                }}
               >
                 {PIECE_SYMBOLS[piece.color][piece.type]}
               </span>
