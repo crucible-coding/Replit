@@ -5,7 +5,6 @@ import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
-import * as bitpayService from "./bitpayService";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
@@ -200,87 +199,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // BitPay Crypto Routes
+  // Manual Crypto Payment Routes
   app.get("/api/crypto/status", async (req, res) => {
-    try {
-      if (!bitpayService.isBitPayEnabled()) {
-        return res.json({ enabled: false, message: "Crypto payments not configured" });
-      }
-      res.json({ enabled: true, message: "BitPay active" });
-    } catch (error) {
-      res.json({ enabled: false, message: "Crypto service unavailable" });
-    }
-  });
-
-  app.get("/api/crypto/currencies", async (req, res) => {
+    const hasWallets = !!(process.env.CRYPTO_BTC_ADDRESS || process.env.CRYPTO_ETH_ADDRESS);
     res.json({ 
-      currencies: ['BTC', 'BCH', 'ETH', 'DOGE', 'LTC', 'XRP'] 
+      enabled: hasWallets, 
+      message: hasWallets ? "Crypto payments active" : "Crypto wallets not configured" 
     });
   });
 
-  app.post("/api/crypto/checkout", isAuthenticated, async (req: any, res) => {
-    try {
-      const { plan } = req.body;
-      const userId = req.user.claims.sub;
-      
-      const planPrices: Record<string, { amount: number; name: string; months: number }> = {
-        'pro_monthly': { amount: 19, name: 'Pro Monthly', months: 1 },
-        'pro_yearly': { amount: 190, name: 'Pro Yearly', months: 12 },
-        'elite_monthly': { amount: 39, name: 'Elite Monthly', months: 1 },
-        'elite_yearly': { amount: 390, name: 'Elite Yearly', months: 12 }
-      };
-      
-      const planInfo = planPrices[plan];
-      if (!planInfo) {
-        return res.status(400).json({ error: "Invalid plan" });
-      }
-      
-      const baseUrl = `${req.protocol}://${req.get('host')}`;
-      const orderId = `crucible_${userId}_${plan}_${Date.now()}`;
-      
-      const invoice = await bitpayService.createInvoice({
-        price: planInfo.amount,
-        currency: 'USD',
-        orderId,
-        itemDesc: `Crucible ${planInfo.name} Subscription - Unlock all premium challenges`,
-        notificationURL: `${baseUrl}/api/crypto/webhook`,
-        redirectURL: `${baseUrl}/dashboard?payment=success`
-      });
-      
-      res.json({ 
-        checkoutUrl: invoice.url,
-        invoiceId: invoice.id,
-        plan: planInfo.name,
-        amount: planInfo.amount
-      });
-    } catch (error) {
-      console.error("Crypto checkout error:", error);
-      res.status(500).json({ error: "Failed to create crypto payment" });
-    }
+  app.get("/api/crypto/wallets", async (req, res) => {
+    const wallets: Record<string, string> = {};
+    if (process.env.CRYPTO_BTC_ADDRESS) wallets.BTC = process.env.CRYPTO_BTC_ADDRESS;
+    if (process.env.CRYPTO_ETH_ADDRESS) wallets.ETH = process.env.CRYPTO_ETH_ADDRESS;
+    if (process.env.CRYPTO_USDC_ADDRESS) wallets.USDC = process.env.CRYPTO_USDC_ADDRESS;
+    if (process.env.CRYPTO_SOL_ADDRESS) wallets.SOL = process.env.CRYPTO_SOL_ADDRESS;
+    
+    res.json({ 
+      wallets,
+      contactEmail: process.env.CRYPTO_CONTACT_EMAIL || 'crucibleforge@gmail.com',
+      instructions: 'Send exact amount to wallet address, then email us with your transaction ID and account email for activation.'
+    });
   });
 
-  app.post("/api/crypto/webhook", async (req, res) => {
-    try {
-      const { id, status, orderId } = req.body;
-      
-      console.log("BitPay webhook received:", { id, status, orderId });
-      
-      if (status === 'confirmed' || status === 'complete') {
-        const parts = orderId?.split('_') || [];
-        const userId = parts[1];
-        const plan = parts[2];
-        
-        if (userId && plan) {
-          console.log(`Crypto payment confirmed for user: ${userId}, plan: ${plan}`);
-          console.log(`ACTION REQUIRED: Manually activate ${plan} subscription for user ${userId}`);
-        }
-      }
-      
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Webhook error:", error);
-      res.status(500).json({ error: "Webhook processing failed" });
-    }
+  app.get("/api/crypto/currencies", async (req, res) => {
+    const currencies: string[] = [];
+    if (process.env.CRYPTO_BTC_ADDRESS) currencies.push('BTC');
+    if (process.env.CRYPTO_ETH_ADDRESS) currencies.push('ETH');
+    if (process.env.CRYPTO_USDC_ADDRESS) currencies.push('USDC');
+    if (process.env.CRYPTO_SOL_ADDRESS) currencies.push('SOL');
+    res.json({ currencies });
   });
 
   // Challenges
