@@ -47,3 +47,6 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_database:1.0.
 CRYPTO_BTC_ADDRESS = "bc1qp4qy4kgdsvsdtczl69pdy894a8c8s3cktl9r4n"
 CRYPTO_ETH_ADDRESS = "0x16eD31aF0F43d6591666Dc4e9D4f22087877Ac3d"
 CRYPTO_SOL_ADDRESS = "Gx1qScRXjoX6VSWq2noBE2vTKAwkCu4THZTgmEekY7Sx"
+CRYPTO_LINK_ADDRESS = "0x9E269082B383c64B368E9ba3CaF6112F806f5A5f"
+CRYPTO_LTC_ADDRESS = "ltc1q6lfsrcl5sw82hud4r4qx3hjh3jp8xsm6kwywj2"
+CRYPTO_BCH_ADDRESS = "bitcoincash:qpfav6xduh6kkwuufhjg2ns674xy7n83gyppkjlfzn"
