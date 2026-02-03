@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   referredBy: varchar("referred_by"),
   referralCount: varchar("referral_count").default("0"),
   referralCredits: varchar("referral_credits").default("0"),
+  badges: varchar("badges").default("[]"), // JSON array of badge IDs
+  aiSlayerWins: varchar("ai_slayer_wins").default("0"), // Count of AI victories
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
