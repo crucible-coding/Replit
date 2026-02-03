@@ -5,7 +5,7 @@ import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
-import { nowPaymentsService } from "./nowPaymentsService";
+import { coinbaseCommerceService } from "./coinbaseCommerceService";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
@@ -200,14 +200,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // NOWPayments Crypto Routes
+  // Coinbase Commerce Crypto Routes
   app.get("/api/crypto/status", async (req, res) => {
     try {
-      if (!nowPaymentsService.isEnabled()) {
+      if (!coinbaseCommerceService.isEnabled()) {
         return res.json({ enabled: false, message: "Crypto payments not configured" });
       }
-      const status = await nowPaymentsService.getStatus();
-      res.json({ enabled: true, ...status });
+      res.json({ enabled: true, message: "Coinbase Commerce active" });
     } catch (error) {
       res.json({ enabled: false, message: "Crypto service unavailable" });
     }
@@ -215,35 +214,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.get("/api/crypto/currencies", async (req, res) => {
     try {
-      const currencies = await nowPaymentsService.getCurrencies();
-      // Return popular currencies first
-      const popular = ['btc', 'eth', 'ltc', 'doge', 'usdt', 'usdc', 'sol', 'bnb', 'xrp', 'ada'];
-      const sorted = [
-        ...popular.filter(c => currencies.includes(c)),
-        ...currencies.filter(c => !popular.includes(c))
-      ];
-      res.json({ currencies: sorted });
+      const currencies = coinbaseCommerceService.getSupportedCurrencies();
+      res.json({ currencies });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch currencies" });
     }
   });
 
-  app.post("/api/crypto/estimate", async (req, res) => {
-    try {
-      const { amount, currency } = req.body;
-      const estimate = await nowPaymentsService.getEstimatedPrice(amount, 'usd', currency);
-      res.json({ amount, currency, cryptoAmount: estimate });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to get estimate" });
-    }
-  });
-
   app.post("/api/crypto/checkout", isAuthenticated, async (req: any, res) => {
     try {
-      const { plan, currency } = req.body;
+      const { plan } = req.body;
       const userId = req.user.claims.sub;
       
-      // Define plan prices
       const planPrices: Record<string, { amount: number; name: string; months: number }> = {
         'pro_monthly': { amount: 19, name: 'Pro Monthly', months: 1 },
         'pro_yearly': { amount: 190, name: 'Pro Yearly', months: 12 },
@@ -256,22 +238,28 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         return res.status(400).json({ error: "Invalid plan" });
       }
       
-      const orderId = `crucible_${userId}_${Date.now()}`;
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
       
-      // Create invoice (easier for user - shows QR code)
-      const invoice = await nowPaymentsService.createInvoice({
-        priceAmount: planInfo.amount,
-        priceCurrency: 'usd',
-        payCurrency: currency,
-        orderId,
-        orderDescription: `Crucible ${planInfo.name} Subscription`,
-        ipnCallbackUrl: `${req.protocol}://${req.get('host')}/api/crypto/webhook`
+      const charge = await coinbaseCommerceService.createCharge({
+        name: `Crucible ${planInfo.name}`,
+        description: `Crucible ${planInfo.name} Subscription - Unlock all premium challenges`,
+        pricingType: 'fixed_price',
+        localPrice: {
+          amount: planInfo.amount.toString(),
+          currency: 'USD'
+        },
+        metadata: {
+          userId,
+          plan,
+          months: planInfo.months.toString()
+        },
+        redirectUrl: `${baseUrl}/dashboard?payment=success`,
+        cancelUrl: `${baseUrl}/pricing?payment=cancelled`
       });
       
       res.json({ 
-        invoiceUrl: invoice.invoice_url,
-        invoiceId: invoice.id,
-        orderId,
+        checkoutUrl: charge.hosted_url,
+        chargeId: charge.id,
         plan: planInfo.name,
         amount: planInfo.amount
       });
@@ -281,30 +269,34 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // Crypto webhook (IPN callback)
   app.post("/api/crypto/webhook", async (req, res) => {
     try {
-      const { payment_status, order_id, actually_paid } = req.body;
+      const signature = req.headers['x-cc-webhook-signature'] as string;
+      const webhookSecret = process.env.COINBASE_COMMERCE_WEBHOOK_SECRET;
       
-      console.log("Crypto webhook received:", { payment_status, order_id, actually_paid });
+      if (webhookSecret && signature) {
+        const payload = JSON.stringify(req.body);
+        const expectedSig = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');
+        if (signature !== expectedSig) {
+          console.error("Invalid webhook signature");
+          return res.status(401).json({ error: "Invalid signature" });
+        }
+      }
       
-      if (payment_status === 'finished' || payment_status === 'confirmed') {
-        // Extract userId from orderId (crucible_userId_timestamp)
-        const parts = order_id?.split('_');
-        if (parts && parts.length >= 2) {
-          const oderId = parts[1];
-          // Update user subscription tier
-          // Note: In production, verify the webhook signature and amount
-          console.log(`Crypto payment confirmed for order: ${order_id}`);
+      const event = req.body;
+      const eventType = event?.event?.type;
+      const chargeData = event?.event?.data;
+      
+      console.log("Coinbase webhook received:", eventType);
+      
+      if (eventType === 'charge:confirmed' || eventType === 'charge:resolved') {
+        const metadata = chargeData?.metadata;
+        if (metadata?.userId && metadata?.plan) {
+          const userId = metadata.userId;
+          const plan = metadata.plan;
           
-          // Track crypto revenue in database
-          await db.execute(sql`
-            INSERT INTO crypto_payments (order_id, payment_status, amount_paid, created_at)
-            VALUES (${order_id}, ${payment_status}, ${actually_paid || 0}, NOW())
-            ON CONFLICT (order_id) DO UPDATE SET payment_status = ${payment_status}
-          `).catch(() => {
-            // Table might not exist yet, that's ok
-          });
+          console.log(`Crypto payment confirmed for user: ${userId}, plan: ${plan}`);
+          console.log(`ACTION REQUIRED: Manually activate ${plan} subscription for user ${userId}`);
         }
       }
       
