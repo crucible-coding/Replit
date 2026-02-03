@@ -5,7 +5,7 @@ import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
-import { coinbaseCommerceService } from "./coinbaseCommerceService";
+import * as coingateService from "./coingateService";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
@@ -200,25 +200,22 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  // Coinbase Commerce Crypto Routes
+  // CoinGate Crypto Routes
   app.get("/api/crypto/status", async (req, res) => {
     try {
-      if (!coinbaseCommerceService.isEnabled()) {
+      if (!coingateService.isCoinGateEnabled()) {
         return res.json({ enabled: false, message: "Crypto payments not configured" });
       }
-      res.json({ enabled: true, message: "Coinbase Commerce active" });
+      res.json({ enabled: true, message: "CoinGate active" });
     } catch (error) {
       res.json({ enabled: false, message: "Crypto service unavailable" });
     }
   });
 
   app.get("/api/crypto/currencies", async (req, res) => {
-    try {
-      const currencies = coinbaseCommerceService.getSupportedCurrencies();
-      res.json({ currencies });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch currencies" });
-    }
+    res.json({ 
+      currencies: ['BTC', 'ETH', 'LTC', 'USDC', 'USDT', 'TRX', 'DOGE', 'XRP'] 
+    });
   });
 
   app.post("/api/crypto/checkout", isAuthenticated, async (req: any, res) => {
@@ -239,27 +236,23 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       }
       
       const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const orderId = `crucible_${userId}_${plan}_${Date.now()}`;
       
-      const charge = await coinbaseCommerceService.createCharge({
-        name: `Crucible ${planInfo.name}`,
+      const order = await coingateService.createOrder({
+        orderId,
+        priceAmount: planInfo.amount,
+        priceCurrency: 'USD',
+        receiveCurrency: 'USD',
+        title: `Crucible ${planInfo.name}`,
         description: `Crucible ${planInfo.name} Subscription - Unlock all premium challenges`,
-        pricingType: 'fixed_price',
-        localPrice: {
-          amount: planInfo.amount.toString(),
-          currency: 'USD'
-        },
-        metadata: {
-          userId,
-          plan,
-          months: planInfo.months.toString()
-        },
-        redirectUrl: `${baseUrl}/dashboard?payment=success`,
-        cancelUrl: `${baseUrl}/pricing?payment=cancelled`
+        callbackUrl: `${baseUrl}/api/crypto/webhook`,
+        cancelUrl: `${baseUrl}/pricing?payment=cancelled`,
+        successUrl: `${baseUrl}/dashboard?payment=success`
       });
       
       res.json({ 
-        checkoutUrl: charge.hosted_url,
-        chargeId: charge.id,
+        checkoutUrl: order.payment_url,
+        orderId: order.id,
         plan: planInfo.name,
         amount: planInfo.amount
       });
@@ -271,30 +264,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   app.post("/api/crypto/webhook", async (req, res) => {
     try {
-      const signature = req.headers['x-cc-webhook-signature'] as string;
-      const webhookSecret = process.env.COINBASE_COMMERCE_WEBHOOK_SECRET;
+      const { id, status, order_id } = req.body;
       
-      if (webhookSecret && signature) {
-        const payload = JSON.stringify(req.body);
-        const expectedSig = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');
-        if (signature !== expectedSig) {
-          console.error("Invalid webhook signature");
-          return res.status(401).json({ error: "Invalid signature" });
-        }
-      }
+      console.log("CoinGate webhook received:", { id, status, order_id });
       
-      const event = req.body;
-      const eventType = event?.event?.type;
-      const chargeData = event?.event?.data;
-      
-      console.log("Coinbase webhook received:", eventType);
-      
-      if (eventType === 'charge:confirmed' || eventType === 'charge:resolved') {
-        const metadata = chargeData?.metadata;
-        if (metadata?.userId && metadata?.plan) {
-          const userId = metadata.userId;
-          const plan = metadata.plan;
-          
+      if (status === 'paid' || status === 'confirmed') {
+        const parts = order_id?.split('_') || [];
+        const userId = parts[1];
+        const plan = parts[2];
+        
+        if (userId && plan) {
           console.log(`Crypto payment confirmed for user: ${userId}, plan: ${plan}`);
           console.log(`ACTION REQUIRED: Manually activate ${plan} subscription for user ${userId}`);
         }
