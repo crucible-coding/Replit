@@ -2,18 +2,11 @@ import { Layout } from "@/components/layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Video, Crown } from "lucide-react";
+import { Download, Video } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function Downloads() {
-  const videos = [
-    {
-      title: "Chess vs AI Promo",
-      description: "8-second hype video for TikTok/YouTube Shorts",
-      url: "/videos/chess-promo.mp4",
-      format: "MP4 (9:16 vertical)",
-    }
-  ];
+  const downloadUrl = "/api/download/video/chess-promo.mp4";
 
   return (
     <Layout>
@@ -29,47 +22,35 @@ export default function Downloads() {
           <h1 className="text-4xl font-display font-bold mb-2">
             Download <span className="text-primary">Videos</span>
           </h1>
-          <p className="text-muted-foreground">
-            Promo videos for your social media
-          </p>
         </motion.div>
 
-        <div className="space-y-4">
-          {videos.map((video, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-            >
-              <Card className="p-6 bg-card">
-                <div className="flex flex-col gap-4">
-                  <div>
-                    <h3 className="font-bold text-lg mb-1">{video.title}</h3>
-                    <p className="text-sm text-muted-foreground mb-2">{video.description}</p>
-                    <Badge variant="secondary" className="text-xs">{video.format}</Badge>
-                  </div>
-                  
-                  <video 
-                    src={video.url} 
-                    controls 
-                    className="w-full rounded-lg bg-black"
-                    playsInline
-                  />
-                  
-                  <a href={video.url} download className="w-full">
-                    <Button className="w-full" data-testid="button-download-video">
-                      <Download className="w-4 h-4 mr-2" /> Download Video
-                    </Button>
-                  </a>
-                  <p className="text-xs text-muted-foreground text-center">
-                    On iPhone: Tap and hold the video above, then "Save to Photos"
-                  </p>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
+        <Card className="p-6 bg-card">
+          <div className="flex flex-col gap-4">
+            <div>
+              <h3 className="font-bold text-lg mb-1">Chess vs AI Promo</h3>
+              <p className="text-sm text-muted-foreground mb-2">8-second hype video for TikTok/YouTube Shorts</p>
+              <Badge variant="secondary" className="text-xs">MP4 (9:16 vertical)</Badge>
+            </div>
+            
+            <video 
+              src="/videos/chess-promo.mp4" 
+              controls 
+              className="w-full rounded-lg bg-black"
+              playsInline
+              data-testid="video-player"
+            />
+            
+            <a href={downloadUrl} className="w-full">
+              <Button className="w-full" data-testid="button-download-video">
+                <Download className="w-4 h-4 mr-2" /> Download Video
+              </Button>
+            </a>
+            
+            <p className="text-xs text-center text-muted-foreground">
+              Tap "Download Video" - your phone will save it to Files/Downloads
+            </p>
+          </div>
+        </Card>
       </div>
     </Layout>
   );

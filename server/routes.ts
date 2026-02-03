@@ -11,6 +11,8 @@ import { db } from "./db";
 import { users, globalChatMessages } from "@shared/schema";
 import { eq, sql, desc } from "drizzle-orm";
 import crypto from "crypto";
+import path from "path";
+import fs from "fs";
 
 function generateReferralCode(): string {
   return crypto.randomBytes(4).toString('hex').toUpperCase();
@@ -179,6 +181,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     } catch (error) {
       console.error("Error sending chat message:", error);
       res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Video download endpoint - forces download instead of playing
+  app.get("/api/download/video/:filename", (req, res) => {
+    try {
+      const filename = req.params.filename;
+      // Only allow specific video files
+      const allowedFiles = ['chess-promo.mp4'];
+      if (!allowedFiles.includes(filename)) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      const videoPath = path.join(process.cwd(), 'client', 'public', 'videos', filename);
+      
+      if (!fs.existsSync(videoPath)) {
+        return res.status(404).json({ message: "Video file not found" });
+      }
+      
+      const stat = fs.statSync(videoPath);
+      
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', stat.size);
+      
+      const stream = fs.createReadStream(videoPath);
+      stream.pipe(res);
+    } catch (error) {
+      console.error("Error downloading video:", error);
+      res.status(500).json({ message: "Failed to download video" });
     }
   });
 
