@@ -212,8 +212,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const wallets: Record<string, string> = {};
     if (process.env.CRYPTO_BTC_ADDRESS) wallets.BTC = process.env.CRYPTO_BTC_ADDRESS;
     if (process.env.CRYPTO_ETH_ADDRESS) wallets.ETH = process.env.CRYPTO_ETH_ADDRESS;
-    if (process.env.CRYPTO_USDC_ADDRESS) wallets.USDC = process.env.CRYPTO_USDC_ADDRESS;
     if (process.env.CRYPTO_SOL_ADDRESS) wallets.SOL = process.env.CRYPTO_SOL_ADDRESS;
+    if (process.env.CRYPTO_LINK_ADDRESS) wallets.LINK = process.env.CRYPTO_LINK_ADDRESS;
+    if (process.env.CRYPTO_LTC_ADDRESS) wallets.LTC = process.env.CRYPTO_LTC_ADDRESS;
+    if (process.env.CRYPTO_BCH_ADDRESS) wallets.BCH = process.env.CRYPTO_BCH_ADDRESS;
     
     res.json({ 
       wallets,
@@ -226,8 +228,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const currencies: string[] = [];
     if (process.env.CRYPTO_BTC_ADDRESS) currencies.push('BTC');
     if (process.env.CRYPTO_ETH_ADDRESS) currencies.push('ETH');
-    if (process.env.CRYPTO_USDC_ADDRESS) currencies.push('USDC');
     if (process.env.CRYPTO_SOL_ADDRESS) currencies.push('SOL');
+    if (process.env.CRYPTO_LINK_ADDRESS) currencies.push('LINK');
+    if (process.env.CRYPTO_LTC_ADDRESS) currencies.push('LTC');
+    if (process.env.CRYPTO_BCH_ADDRESS) currencies.push('BCH');
     res.json({ currencies });
   });
 

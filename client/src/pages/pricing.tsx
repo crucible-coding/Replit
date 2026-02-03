@@ -210,8 +210,7 @@ export default function Pricing() {
                     <Button 
                       data-testid={`button-crypto-${plan.name.toLowerCase()}`}
                       variant="outline"
-                      onClick={() => handleCryptoCheckout(plan.name === "Pro" ? "pro_monthly" : "elite_monthly")}
-                      disabled={cryptoCheckout.isPending}
+                      onClick={() => handleCryptoCheckout(plan.name, plan.name === "Pro" ? 19 : 39)}
                       className="w-full py-4 text-sm border-orange-500/50 text-orange-500 hover:bg-orange-500/10"
                     >
                       <Bitcoin className="w-4 h-4 mr-2" />
@@ -234,6 +233,58 @@ export default function Pricing() {
             All plans include a 7-day money-back guarantee. Cancel anytime.
           </p>
         </motion.div>
+
+        <Dialog open={cryptoDialogOpen} onOpenChange={setCryptoDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Bitcoin className="w-5 h-5 text-orange-500" />
+                Pay with Crypto
+              </DialogTitle>
+              <DialogDescription>
+                Send ${selectedPlan?.price} USD worth of crypto to one of the addresses below
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4 mt-4">
+              {cryptoWallets?.wallets && Object.entries(cryptoWallets.wallets).map(([coin, address]) => (
+                <div key={coin} className="p-4 bg-muted rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-semibold text-sm">{coin}</span>
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={() => copyToClipboard(address, coin)}
+                      data-testid={`button-copy-${coin.toLowerCase()}`}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <code className="text-xs break-all text-muted-foreground">{address}</code>
+                </div>
+              ))}
+              
+              <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
+                <p className="text-sm font-medium mb-2">After sending payment:</p>
+                <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                  <li>Copy your transaction ID</li>
+                  <li>Email us at <span className="text-primary">{cryptoWallets?.contactEmail}</span></li>
+                  <li>Include: Transaction ID, your account email, plan ({selectedPlan?.name})</li>
+                </ol>
+              </div>
+
+              <Button 
+                className="w-full"
+                variant="outline"
+                onClick={() => window.location.href = `mailto:${cryptoWallets?.contactEmail}?subject=Crypto Payment - ${selectedPlan?.name}&body=Transaction ID: %0AAccount Email: %0APlan: ${selectedPlan?.name} ($${selectedPlan?.price})`}
+                data-testid="button-email-payment"
+              >
+                <Mail className="w-4 h-4 mr-2" />
+                Email Payment Confirmation
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </Layout>
   );

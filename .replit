@@ -46,3 +46,4 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_database:1.0.
 [userenv.shared]
 CRYPTO_BTC_ADDRESS = "bc1qp4qy4kgdsvsdtczl69pdy894a8c8s3cktl9r4n"
 CRYPTO_ETH_ADDRESS = "0x16eD31aF0F43d6591666Dc4e9D4f22087877Ac3d"
+CRYPTO_SOL_ADDRESS = "Gx1qScRXjoX6VSWq2noBE2vTKAwkCu4THZTgmEekY7Sx"
