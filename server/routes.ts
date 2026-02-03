@@ -8,8 +8,8 @@ import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
-import { users } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { users, globalChatMessages } from "@shared/schema";
+import { eq, sql, desc } from "drizzle-orm";
 import crypto from "crypto";
 
 function generateReferralCode(): string {
@@ -123,6 +123,114 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     } catch (error) {
       console.error("Error fetching referral leaderboard:", error);
       res.json({ leaderboard: [] });
+    }
+  });
+
+  // Global Chat endpoints
+  app.get("/api/chat/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const messages = await db
+        .select()
+        .from(globalChatMessages)
+        .orderBy(desc(globalChatMessages.createdAt))
+        .limit(100);
+      
+      res.json(messages.reverse()); // Return oldest first for display
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.json([]);
+    }
+  });
+
+  app.post("/api/chat/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { content, textColor } = req.body;
+      
+      if (!content || typeof content !== 'string' || content.length > 500) {
+        return res.status(400).json({ message: "Invalid message content" });
+      }
+      
+      // Get user info
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const userName = `${user.firstName || 'Anonymous'} ${user.lastName?.charAt(0) || ''}`.trim();
+      
+      // Only allow text color for Chess Gods
+      let finalTextColor = null;
+      const userBadges = JSON.parse(user.badges || '[]');
+      if (userBadges.includes('chess_god') && textColor) {
+        finalTextColor = textColor;
+      }
+      
+      const [newMessage] = await db.insert(globalChatMessages).values({
+        userId,
+        userName,
+        content: content.trim(),
+        textColor: finalTextColor,
+        badges: user.badges || '[]',
+      }).returning();
+      
+      res.json(newMessage);
+    } catch (error) {
+      console.error("Error sending chat message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Chess win recording
+  app.post("/api/chess/win", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { difficulty } = req.body;
+      
+      const badges: Record<string, { badge: string; xp: number }> = {
+        easy: { badge: 'chess_rookie', xp: 10 },
+        medium: { badge: 'chess_warrior', xp: 25 },
+        hard: { badge: 'chess_master', xp: 50 },
+        impossible: { badge: 'chess_god', xp: 100 },
+      };
+      
+      const reward = badges[difficulty] || badges.easy;
+      
+      // Get current user
+      const [user] = await db.select().from(users).where(eq(users.id, userId));
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Parse existing badges
+      let currentBadges: string[] = [];
+      try {
+        currentBadges = JSON.parse(user.badges || '[]');
+      } catch (e) {
+        currentBadges = [];
+      }
+      
+      // Add badge if not already earned
+      if (!currentBadges.includes(reward.badge)) {
+        currentBadges.push(reward.badge);
+      }
+      
+      // Update user
+      const newWins = parseInt(user.aiSlayerWins || '0') + 1;
+      await db.update(users).set({
+        badges: JSON.stringify(currentBadges),
+        aiSlayerWins: String(newWins),
+      }).where(eq(users.id, userId));
+      
+      res.json({ 
+        success: true, 
+        badge: reward.badge, 
+        xp: reward.xp,
+        totalWins: newWins 
+      });
+    } catch (error) {
+      console.error("Error recording chess win:", error);
+      res.status(500).json({ message: "Failed to record win" });
     }
   });
 

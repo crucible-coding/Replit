@@ -15,6 +15,8 @@ import Review from "@/pages/review";
 import Pricing from "@/pages/pricing";
 import Referral from "@/pages/referral";
 import ReferralLeaderboard from "@/pages/referral-leaderboard";
+import Chess from "@/pages/chess";
+import GlobalChat from "@/pages/chat";
 import Investors from "@/pages/investors";
 import VideoPage from "@/pages/video";
 import NotFound from "@/pages/not-found";
@@ -67,6 +69,12 @@ function Router() {
       </Route>
       <Route path="/referral/leaderboard">
         <ProtectedRoute component={ReferralLeaderboard} />
+      </Route>
+      <Route path="/chess">
+        <ProtectedRoute component={Chess} />
+      </Route>
+      <Route path="/chat">
+        <ProtectedRoute component={GlobalChat} />
       </Route>
 
       {/* Fallback */}
