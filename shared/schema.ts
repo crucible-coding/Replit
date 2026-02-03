@@ -50,6 +50,31 @@ export const directMessages = pgTable("direct_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// App Library
+export const apps = pgTable("apps", {
+  id: serial("id").primaryKey(),
+  authorId: varchar("author_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull(), // Games, Tools, Utilities, Education, etc.
+  language: text("language").notNull(), // JavaScript, Python, etc.
+  code: text("code").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  downloads: integer("downloads").default(0),
+  featured: boolean("featured").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const appRatings = pgTable("app_ratings", {
+  id: serial("id").primaryKey(),
+  appId: integer("app_id").notNull().references(() => apps.id),
+  userId: varchar("user_id").notNull(),
+  rating: integer("rating").notNull(), // 1-5 stars
+  review: text("review"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 
 export const challengesRelations = relations(challenges, ({ many }) => ({
@@ -67,11 +92,32 @@ export const submissionsRelations = relations(submissions, ({ one }) => ({
   }),
 }));
 
+export const appsRelations = relations(apps, ({ one, many }) => ({
+  author: one(users, {
+    fields: [apps.authorId],
+    references: [users.id],
+  }),
+  ratings: many(appRatings),
+}));
+
+export const appRatingsRelations = relations(appRatings, ({ one }) => ({
+  app: one(apps, {
+    fields: [appRatings.appId],
+    references: [apps.id],
+  }),
+  user: one(users, {
+    fields: [appRatings.userId],
+    references: [users.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
 
 export const insertChallengeSchema = createInsertSchema(challenges).omit({ id: true, createdAt: true });
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, feedback: true, aiScore: true, aiReview: true });
 export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({ id: true, createdAt: true, read: true });
+export const insertAppSchema = createInsertSchema(apps).omit({ id: true, createdAt: true, updatedAt: true, downloads: true, featured: true });
+export const insertAppRatingSchema = createInsertSchema(appRatings).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -82,6 +128,10 @@ export type Submission = typeof submissions.$inferSelect;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
 export type DirectMessage = typeof directMessages.$inferSelect;
 export type InsertDirectMessage = z.infer<typeof insertDirectMessageSchema>;
+export type App = typeof apps.$inferSelect;
+export type InsertApp = z.infer<typeof insertAppSchema>;
+export type AppRating = typeof appRatings.$inferSelect;
+export type InsertAppRating = z.infer<typeof insertAppRatingSchema>;
 
 // Request types
 export type CreateChallengeRequest = InsertChallenge;
