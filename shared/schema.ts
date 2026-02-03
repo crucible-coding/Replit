@@ -41,6 +41,15 @@ export const submissions = pgTable("submissions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const directMessages = pgTable("direct_messages", {
+  id: serial("id").primaryKey(),
+  senderId: varchar("sender_id").notNull(),
+  receiverId: varchar("receiver_id").notNull(),
+  content: text("content").notNull(),
+  read: boolean("read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 
 export const challengesRelations = relations(challenges, ({ many }) => ({
@@ -62,6 +71,7 @@ export const submissionsRelations = relations(submissions, ({ one }) => ({
 
 export const insertChallengeSchema = createInsertSchema(challenges).omit({ id: true, createdAt: true });
 export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id: true, createdAt: true, status: true, feedback: true, aiScore: true, aiReview: true });
+export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({ id: true, createdAt: true, read: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -70,6 +80,8 @@ export type Challenge = typeof challenges.$inferSelect;
 export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
 export type Submission = typeof submissions.$inferSelect;
 export type InsertSubmission = z.infer<typeof insertSubmissionSchema>;
+export type DirectMessage = typeof directMessages.$inferSelect;
+export type InsertDirectMessage = z.infer<typeof insertDirectMessageSchema>;
 
 // Request types
 export type CreateChallengeRequest = InsertChallenge;
