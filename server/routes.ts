@@ -6,7 +6,6 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { stripeService } from "./stripeService";
 import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
-import { createPaypalOrder, capturePaypalOrder, loadPaypalDefault, isPayPalEnabled } from "./paypal";
 import { z } from "zod";
 import { db } from "./db";
 import { users } from "@shared/schema";
@@ -234,23 +233,6 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     if (process.env.CRYPTO_LTC_ADDRESS) currencies.push('LTC');
     if (process.env.CRYPTO_BCH_ADDRESS) currencies.push('BCH');
     res.json({ currencies });
-  });
-
-  // PayPal Routes
-  app.get("/api/paypal/status", async (req, res) => {
-    res.json({ enabled: isPayPalEnabled() });
-  });
-
-  app.get("/paypal/setup", async (req, res) => {
-    await loadPaypalDefault(req, res);
-  });
-
-  app.post("/paypal/order", async (req, res) => {
-    await createPaypalOrder(req, res);
-  });
-
-  app.post("/paypal/order/:orderID/capture", async (req, res) => {
-    await capturePaypalOrder(req, res);
   });
 
   // Challenges
