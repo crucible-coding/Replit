@@ -11,6 +11,13 @@ const app = express();
 
 // Serve static video files from root
 app.use('/videos', express.static(path.resolve(process.cwd(), 'videos')));
+
+// Force download endpoint
+app.get('/download/:filename', (req, res) => {
+  const filename = req.params.filename;
+  const filepath = path.resolve(process.cwd(), 'videos', filename);
+  res.download(filepath, filename);
+});
 const httpServer = createServer(app);
 
 declare module "http" {
