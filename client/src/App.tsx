@@ -21,6 +21,9 @@ import Downloads from "@/pages/downloads";
 import Messages from "@/pages/messages";
 import Investors from "@/pages/investors";
 import VideoPage from "@/pages/video";
+import Apps from "@/pages/apps";
+import AppDetail from "@/pages/app-detail";
+import PublishApp from "@/pages/publish-app";
 import NotFound from "@/pages/not-found";
 
 // Protected Route Wrapper
@@ -83,6 +86,13 @@ function Router() {
       </Route>
       <Route path="/messages">
         <ProtectedRoute component={Messages} />
+      </Route>
+      
+      {/* App Library */}
+      <Route path="/apps" component={Apps} />
+      <Route path="/app/:id" component={AppDetail} />
+      <Route path="/publish-app">
+        <ProtectedRoute component={PublishApp} />
       </Route>
 
       {/* Fallback */}

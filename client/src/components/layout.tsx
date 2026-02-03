@@ -11,7 +11,8 @@ import {
   Crown,
   Users,
   MessageCircle,
-  MessageSquare
+  MessageSquare,
+  Code
 } from "lucide-react";
 import { SiChessdotcom } from "react-icons/si";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {user ? (
               <>
                 <Link href="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Dashboard</Link>
+                <Link href="/apps" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Apps</Link>
                 <Link href="/leaderboard" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Leaderboard</Link>
                 <Link href="/chess" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chess</Link>
                 <Link href="/chat" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chat</Link>
@@ -123,6 +125,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 
                 <nav className="flex flex-col gap-2">
                   <NavLink href="/dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
+                  <NavLink href="/apps" icon={Code}>App Library</NavLink>
                   <NavLink href="/leaderboard" icon={Trophy}>Leaderboard</NavLink>
                   <NavLink href="/chess" icon={Crown}>Chess vs AI</NavLink>
                   <NavLink href="/chat" icon={MessageCircle}>Chat</NavLink>
