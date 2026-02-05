@@ -41,13 +41,14 @@ export default function PublishApp() {
 
   const publishMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('POST', '/api/apps', {
+      const response = await apiRequest('POST', '/api/apps', {
         title,
         description,
         category,
         language,
         code,
       });
+      return response.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/apps'] });
@@ -55,7 +56,11 @@ export default function PublishApp() {
         title: "App Published!",
         description: "Your app is now live in the App Library.",
       });
-      setLocation(`/app/${data.id}`);
+      if (data?.id) {
+        setLocation(`/app/${data.id}`);
+      } else {
+        setLocation('/apps');
+      }
     },
     onError: (error: any) => {
       toast({

@@ -830,6 +830,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const appId = parseInt(req.params.id);
       
+      if (isNaN(appId)) {
+        return res.status(400).json({ error: "Invalid app ID" });
+      }
+      
       const result = await db.execute(sql`
         SELECT a.*, 
           u.first_name as author_first_name,
@@ -1003,6 +1007,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   app.get("/api/apps/:id/ratings", async (req, res) => {
     try {
       const appId = parseInt(req.params.id);
+      
+      if (isNaN(appId)) {
+        return res.status(400).json({ error: "Invalid app ID" });
+      }
       
       const result = await db.execute(sql`
         SELECT r.*, u.first_name, u.last_name, u.email
