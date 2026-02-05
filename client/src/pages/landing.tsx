@@ -39,9 +39,22 @@ export default function Landing() {
         <div className="container mx-auto px-4 py-24 md:py-32 relative z-10">
           <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
             <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6 }}
+              className="mb-6"
+            >
+              <img 
+                src="/crucible-logo.png" 
+                alt="Crucible" 
+                className="w-32 h-32 md:w-40 md:h-40 object-contain drop-shadow-2xl"
+              />
+            </motion.div>
+
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
             >
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm font-medium text-primary mb-6">
                 <Terminal className="w-4 h-4" />
@@ -484,10 +497,12 @@ export default function Landing() {
           <div className="container mx-auto px-4 py-12">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
               <div className="md:col-span-2">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                    <Terminal className="w-5 h-5 text-primary-foreground" />
-                  </div>
+                <div className="flex items-center gap-3 mb-4">
+                  <img 
+                    src="/crucible-logo.png" 
+                    alt="Crucible" 
+                    className="w-12 h-12 object-contain"
+                  />
                   <span className="font-display font-bold text-xl">Crucible</span>
                 </div>
                 <p className="text-muted-foreground text-sm max-w-md mb-4">
