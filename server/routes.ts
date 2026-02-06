@@ -1120,20 +1120,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // === FAUCET ROUTES ===
 
-  // Faucet rewards: every roll is under $0.01 (sub-penny)
-  // ~$0.003 avg/roll, ~6 rolls/day = ~$0.018/day = ~$1.62/quarter per user
-  // $100 cashout minimum = takes ~5,500+ days = basically never cashable
-  // Costs you almost nothing, keeps users engaged with "free crypto" dopamine
+  // Faucet rewards: every roll under $0.01 (sub-penny)
+  // ~$0.0045 avg/roll, ~6 rolls/day = ~$0.027/day = ~$10/year per user
+  // $10 cashout minimum = takes ~1 year of daily rolling
+  // With 500 active faucet users: ~$5k/year = ~$416/month faucet cost
   const SUPPORTED_COINS = [
-    { id: 'BTC', name: 'Bitcoin', icon: 'bitcoin', color: '#F7931A', minReward: '0.00000001', maxReward: '0.00000010' },
-    { id: 'ETH', name: 'Ethereum', icon: 'ethereum', color: '#627EEA', minReward: '0.0000001', maxReward: '0.0000020' },
-    { id: 'SOL', name: 'Solana', icon: 'solana', color: '#9945FF', minReward: '0.000001', maxReward: '0.000050' },
-    { id: 'ADA', name: 'Cardano', icon: 'cardano', color: '#0033AD', minReward: '0.0001', maxReward: '0.0100' },
-    { id: 'DOGE', name: 'Dogecoin', icon: 'dogecoin', color: '#C2A633', minReward: '0.001', maxReward: '0.050' },
-    { id: 'MATIC', name: 'Polygon', icon: 'polygon', color: '#8247E5', minReward: '0.0001', maxReward: '0.0080' },
+    { id: 'BTC', name: 'Bitcoin', icon: 'bitcoin', color: '#F7931A', minReward: '0.00000001', maxReward: '0.00000015' },
+    { id: 'ETH', name: 'Ethereum', icon: 'ethereum', color: '#627EEA', minReward: '0.0000001', maxReward: '0.0000030' },
+    { id: 'SOL', name: 'Solana', icon: 'solana', color: '#9945FF', minReward: '0.000005', maxReward: '0.000060' },
+    { id: 'ADA', name: 'Cardano', icon: 'cardano', color: '#0033AD', minReward: '0.001', maxReward: '0.020' },
+    { id: 'DOGE', name: 'Dogecoin', icon: 'dogecoin', color: '#C2A633', minReward: '0.005', maxReward: '0.060' },
+    { id: 'MATIC', name: 'Polygon', icon: 'polygon', color: '#8247E5', minReward: '0.001', maxReward: '0.012' },
   ];
 
-  const CASHOUT_MINIMUM_USD = 100; // Users can't withdraw until $100+ balance
+  const CASHOUT_MINIMUM_USD = 10; // Users can't withdraw until $10 balance
 
   const ROLL_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour cooldown
 
