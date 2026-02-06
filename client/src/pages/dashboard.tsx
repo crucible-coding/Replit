@@ -29,6 +29,7 @@ export default function Dashboard() {
     totalRequired: number;
     percentage: number;
     totalChallenges: number;
+    season: { id: number; seasonNumber: number; name: string; startDate: string; endDate: string | null; prizeAmount: number; active: boolean } | null;
   }>({ queryKey: ["/api/contest/progress"] });
 
   const filteredChallenges = challenges?.filter(c => 
@@ -39,6 +40,17 @@ export default function Dashboard() {
   const progressPct = contestProgress?.percentage ?? 0;
   const completed = contestProgress?.completed ?? 0;
   const totalRequired = contestProgress?.totalRequired ?? 30;
+  const season = contestProgress?.season;
+
+  const getDaysRemaining = () => {
+    if (!season?.endDate) return null;
+    const end = new Date(season.endDate);
+    const now = new Date();
+    const diff = end.getTime() - now.getTime();
+    if (diff <= 0) return 0;
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  };
+  const daysLeft = getDaysRemaining();
 
   return (
     <Layout>

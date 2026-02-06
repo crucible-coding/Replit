@@ -97,6 +97,19 @@ export const faucetRolls = pgTable("faucet_rolls", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Contest Seasons - track quarterly contests
+export const contestSeasons = pgTable("contest_seasons", {
+  id: serial("id").primaryKey(),
+  seasonNumber: integer("season_number").notNull(),
+  name: text("name").notNull(),
+  startDate: timestamp("start_date").notNull().defaultNow(),
+  endDate: timestamp("end_date"),
+  prizeAmount: integer("prize_amount").notNull().default(5000),
+  active: boolean("active").notNull().default(true),
+  winners: text("winners"), // JSON: [{place: 1, userId, username}]
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 
 export const challengesRelations = relations(challenges, ({ many }) => ({
@@ -156,6 +169,7 @@ export const insertAppSchema = createInsertSchema(apps).omit({ id: true, created
 export const insertAppRatingSchema = createInsertSchema(appRatings).omit({ id: true, createdAt: true });
 export const insertFaucetWalletSchema = createInsertSchema(faucetWallets).omit({ id: true, createdAt: true });
 export const insertFaucetRollSchema = createInsertSchema(faucetRolls).omit({ id: true, createdAt: true, status: true });
+export const insertContestSeasonSchema = createInsertSchema(contestSeasons).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -175,6 +189,8 @@ export type FaucetWallet = typeof faucetWallets.$inferSelect;
 export type InsertFaucetWallet = z.infer<typeof insertFaucetWalletSchema>;
 export type FaucetRoll = typeof faucetRolls.$inferSelect;
 export type InsertFaucetRoll = z.infer<typeof insertFaucetRollSchema>;
+export type ContestSeason = typeof contestSeasons.$inferSelect;
+export type InsertContestSeason = z.infer<typeof insertContestSeasonSchema>;
 
 // Request types
 export type CreateChallengeRequest = InsertChallenge;

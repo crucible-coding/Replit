@@ -8,7 +8,7 @@ import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
-import { users, globalChatMessages, faucetWallets, faucetRolls } from "@shared/schema";
+import { users, globalChatMessages, faucetWallets, faucetRolls, contestSeasons, submissions } from "@shared/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import crypto from "crypto";
 import path from "path";
@@ -471,11 +471,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const completed = qualifyingChallengeIds.size;
       const percentage = Math.round((completed / totalRequired) * 100);
 
+      // Get active season info
+      const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
+      const activeSeason = seasons.find(s => s.active) || seasons[0] || null;
+
       res.json({
         completed,
         totalRequired,
         percentage: Math.min(percentage, 100),
         totalChallenges: allChallenges.length,
+        season: activeSeason,
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to get contest progress" });
@@ -1115,14 +1120,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
   // === FAUCET ROUTES ===
 
+  // Faucet rewards: every roll is under $0.01 (sub-penny)
+  // ~$0.003 avg/roll, ~6 rolls/day = ~$0.018/day = ~$1.62/quarter per user
+  // $100 cashout minimum = takes ~5,500+ days = basically never cashable
+  // Costs you almost nothing, keeps users engaged with "free crypto" dopamine
   const SUPPORTED_COINS = [
-    { id: 'BTC', name: 'Bitcoin', icon: 'bitcoin', color: '#F7931A', minReward: '0.00000050', maxReward: '0.00005000' },
-    { id: 'ETH', name: 'Ethereum', icon: 'ethereum', color: '#627EEA', minReward: '0.000010', maxReward: '0.001000' },
-    { id: 'SOL', name: 'Solana', icon: 'solana', color: '#9945FF', minReward: '0.0001', maxReward: '0.0100' },
-    { id: 'ADA', name: 'Cardano', icon: 'cardano', color: '#0033AD', minReward: '0.010', maxReward: '1.000' },
-    { id: 'DOGE', name: 'Dogecoin', icon: 'dogecoin', color: '#C2A633', minReward: '0.10', maxReward: '10.00' },
-    { id: 'MATIC', name: 'Polygon', icon: 'polygon', color: '#8247E5', minReward: '0.010', maxReward: '1.000' },
+    { id: 'BTC', name: 'Bitcoin', icon: 'bitcoin', color: '#F7931A', minReward: '0.00000001', maxReward: '0.00000010' },
+    { id: 'ETH', name: 'Ethereum', icon: 'ethereum', color: '#627EEA', minReward: '0.0000001', maxReward: '0.0000020' },
+    { id: 'SOL', name: 'Solana', icon: 'solana', color: '#9945FF', minReward: '0.000001', maxReward: '0.000050' },
+    { id: 'ADA', name: 'Cardano', icon: 'cardano', color: '#0033AD', minReward: '0.0001', maxReward: '0.0100' },
+    { id: 'DOGE', name: 'Dogecoin', icon: 'dogecoin', color: '#C2A633', minReward: '0.001', maxReward: '0.050' },
+    { id: 'MATIC', name: 'Polygon', icon: 'polygon', color: '#8247E5', minReward: '0.0001', maxReward: '0.0080' },
   ];
+
+  const CASHOUT_MINIMUM_USD = 100; // Users can't withdraw until $100+ balance
 
   const ROLL_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour cooldown
 
@@ -1265,6 +1276,153 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
 
     res.json({ totalRolls: rolls.length, coinStats: stats });
+  });
+
+  // Approximate USD prices for balance estimation (updated periodically in production)
+  const APPROX_PRICES_USD: Record<string, number> = {
+    BTC: 70000, ETH: 3500, SOL: 150, ADA: 0.45, DOGE: 0.15, MATIC: 0.80,
+  };
+
+  app.get("/api/faucet/balance", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const rolls = await db.select().from(faucetRolls).where(eq(faucetRolls.userId, userId));
+
+    const balances: Record<string, { amount: string; usdValue: number }> = {};
+    let totalUsdValue = 0;
+
+    for (const roll of rolls) {
+      if (!balances[roll.coin]) {
+        balances[roll.coin] = { amount: "0", usdValue: 0 };
+      }
+      const newAmount = parseFloat(balances[roll.coin].amount) + parseFloat(roll.amount);
+      balances[roll.coin].amount = newAmount.toFixed(8);
+      const usdVal = newAmount * (APPROX_PRICES_USD[roll.coin] || 0);
+      balances[roll.coin].usdValue = parseFloat(usdVal.toFixed(2));
+    }
+
+    for (const coin of Object.keys(balances)) {
+      totalUsdValue += balances[coin].usdValue;
+    }
+
+    res.json({
+      balances,
+      totalUsdValue: parseFloat(totalUsdValue.toFixed(2)),
+      cashoutMinimum: CASHOUT_MINIMUM_USD,
+      canCashout: totalUsdValue >= CASHOUT_MINIMUM_USD,
+      remaining: parseFloat(Math.max(0, CASHOUT_MINIMUM_USD - totalUsdValue).toFixed(2)),
+    });
+  });
+
+  app.post("/api/faucet/cashout", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const rolls = await db.select().from(faucetRolls).where(eq(faucetRolls.userId, userId));
+
+    let totalUsdValue = 0;
+    const coinTotals: Record<string, number> = {};
+    for (const roll of rolls) {
+      const amt = parseFloat(roll.amount);
+      coinTotals[roll.coin] = (coinTotals[roll.coin] || 0) + amt;
+      totalUsdValue += amt * (APPROX_PRICES_USD[roll.coin] || 0);
+    }
+
+    if (totalUsdValue < CASHOUT_MINIMUM_USD) {
+      return res.status(400).json({
+        error: `Minimum cashout is $${CASHOUT_MINIMUM_USD}. Your balance is $${totalUsdValue.toFixed(2)}. Keep rolling!`,
+        totalUsdValue: parseFloat(totalUsdValue.toFixed(2)),
+        remaining: parseFloat((CASHOUT_MINIMUM_USD - totalUsdValue).toFixed(2)),
+      });
+    }
+
+    // Mark all rolls as "cashout_requested" - in production you'd process the actual payout
+    await db.update(faucetRolls)
+      .set({ status: "cashout_requested" })
+      .where(eq(faucetRolls.userId, userId));
+
+    res.json({
+      message: "Cashout request submitted! Your crypto will be sent to your registered wallets within 48 hours.",
+      totalUsdValue: parseFloat(totalUsdValue.toFixed(2)),
+    });
+  });
+
+  // === ADMIN: Contest Management ===
+  const ADMIN_USER_IDS = process.env.ADMIN_USER_IDS?.split(",") || [];
+  
+  function isAdmin(req: any, res: any, next: any) {
+    if (!req.user?.claims?.sub) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    if (!ADMIN_USER_IDS.includes(req.user.claims.sub)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    next();
+  }
+
+  // Get current contest season info
+  app.get("/api/contest/season", async (_req, res) => {
+    try {
+      const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
+      const activeSeason = seasons.find(s => s.active) || seasons[0];
+      res.json(activeSeason || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get season info" });
+    }
+  });
+
+  // Get all past seasons
+  app.get("/api/contest/seasons", async (_req, res) => {
+    try {
+      const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
+      res.json(seasons);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get seasons" });
+    }
+  });
+
+  // Admin: Reset contest - close current season and start a new one
+  app.post("/api/admin/contest/reset", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { winnersData } = req.body; // optional: [{place: 1, userId: "...", username: "..."}, ...]
+      
+      // 1. End the current active season
+      const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
+      const currentSeason = seasons.find(s => s.active);
+      
+      if (currentSeason) {
+        await db.update(contestSeasons)
+          .set({ 
+            active: false, 
+            endDate: new Date(),
+            winners: winnersData ? JSON.stringify(winnersData) : null
+          })
+          .where(eq(contestSeasons.id, currentSeason.id));
+      }
+
+      // 2. Delete all submissions (reset everyone's progress to zero)
+      await db.delete(submissions);
+
+      // 3. Create new season
+      const newSeasonNumber = (currentSeason?.seasonNumber || 0) + 1;
+      const now = new Date();
+      const endDate = new Date(now);
+      endDate.setMonth(endDate.getMonth() + 3);
+
+      const [newSeason] = await db.insert(contestSeasons).values({
+        seasonNumber: newSeasonNumber,
+        name: `Season ${newSeasonNumber}`,
+        startDate: now,
+        endDate: endDate,
+        prizeAmount: 5000,
+        active: true,
+      }).returning();
+
+      res.json({ 
+        message: `Contest reset! Season ${newSeasonNumber} started. All submissions cleared.`,
+        season: newSeason
+      });
+    } catch (error) {
+      console.error("Contest reset error:", error);
+      res.status(500).json({ message: "Failed to reset contest" });
+    }
   });
 
   // Seed data
