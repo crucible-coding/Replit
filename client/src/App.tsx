@@ -24,6 +24,7 @@ import VideoPage from "@/pages/video";
 import Apps from "@/pages/apps";
 import AppDetail from "@/pages/app-detail";
 import PublishApp from "@/pages/publish-app";
+import Faucet from "@/pages/faucet";
 import NotFound from "@/pages/not-found";
 
 // Protected Route Wrapper
@@ -88,6 +89,10 @@ function Router() {
         <ProtectedRoute component={Messages} />
       </Route>
       
+      <Route path="/faucet">
+        <ProtectedRoute component={Faucet} />
+      </Route>
+
       {/* App Library */}
       <Route path="/apps" component={Apps} />
       <Route path="/app/:id" component={AppDetail} />

@@ -8,8 +8,8 @@ import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
-import { users, globalChatMessages } from "@shared/schema";
-import { eq, sql, desc } from "drizzle-orm";
+import { users, globalChatMessages, faucetWallets, faucetRolls } from "@shared/schema";
+import { eq, sql, desc, and } from "drizzle-orm";
 import crypto from "crypto";
 import path from "path";
 import fs from "fs";
@@ -1082,6 +1082,160 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       { id: 'html', name: 'HTML/CSS' },
       { id: 'other', name: 'Other' }
     ]);
+  });
+
+  // === FAUCET ROUTES ===
+
+  const SUPPORTED_COINS = [
+    { id: 'BTC', name: 'Bitcoin', icon: 'bitcoin', color: '#F7931A', minReward: '0.00000050', maxReward: '0.00005000' },
+    { id: 'ETH', name: 'Ethereum', icon: 'ethereum', color: '#627EEA', minReward: '0.000010', maxReward: '0.001000' },
+    { id: 'SOL', name: 'Solana', icon: 'solana', color: '#9945FF', minReward: '0.0001', maxReward: '0.0100' },
+    { id: 'ADA', name: 'Cardano', icon: 'cardano', color: '#0033AD', minReward: '0.010', maxReward: '1.000' },
+    { id: 'DOGE', name: 'Dogecoin', icon: 'dogecoin', color: '#C2A633', minReward: '0.10', maxReward: '10.00' },
+    { id: 'MATIC', name: 'Polygon', icon: 'polygon', color: '#8247E5', minReward: '0.010', maxReward: '1.000' },
+  ];
+
+  const ROLL_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour cooldown
+
+  app.get("/api/faucet/coins", (_req, res) => {
+    res.json(SUPPORTED_COINS);
+  });
+
+  app.get("/api/faucet/wallets", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const wallets = await db.select().from(faucetWallets).where(eq(faucetWallets.userId, userId));
+    res.json(wallets);
+  });
+
+  app.post("/api/faucet/wallets", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { coin, walletAddress } = req.body;
+
+    if (!coin || !walletAddress) {
+      return res.status(400).json({ error: "Coin and wallet address are required" });
+    }
+
+    if (!SUPPORTED_COINS.find(c => c.id === coin)) {
+      return res.status(400).json({ error: "Unsupported coin" });
+    }
+
+    const existing = await db.select().from(faucetWallets)
+      .where(and(eq(faucetWallets.userId, userId), eq(faucetWallets.coin, coin)));
+
+    if (existing.length > 0) {
+      await db.update(faucetWallets)
+        .set({ walletAddress, enabled: true })
+        .where(and(eq(faucetWallets.userId, userId), eq(faucetWallets.coin, coin)));
+    } else {
+      await db.insert(faucetWallets).values({ userId, coin, walletAddress });
+    }
+
+    const wallets = await db.select().from(faucetWallets).where(eq(faucetWallets.userId, userId));
+    res.json(wallets);
+  });
+
+  app.delete("/api/faucet/wallets/:coin", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { coin } = req.params;
+    await db.delete(faucetWallets)
+      .where(and(eq(faucetWallets.userId, userId), eq(faucetWallets.coin, coin)));
+    res.json({ success: true });
+  });
+
+  app.get("/api/faucet/history", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const rolls = await db.select().from(faucetRolls)
+      .where(eq(faucetRolls.userId, userId))
+      .orderBy(desc(faucetRolls.createdAt))
+      .limit(50);
+    res.json(rolls);
+  });
+
+  app.get("/api/faucet/cooldown", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const lastRolls = await db.select().from(faucetRolls)
+      .where(eq(faucetRolls.userId, userId))
+      .orderBy(desc(faucetRolls.createdAt))
+      .limit(1);
+
+    if (lastRolls.length === 0) {
+      return res.json({ canRoll: true, nextRollAt: null });
+    }
+
+    const lastRoll = lastRolls[0];
+    const nextRollAt = new Date(lastRoll.createdAt!.getTime() + ROLL_COOLDOWN_MS);
+    const canRoll = new Date() >= nextRollAt;
+
+    res.json({ canRoll, nextRollAt: canRoll ? null : nextRollAt.toISOString() });
+  });
+
+  app.post("/api/faucet/roll", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { coin } = req.body;
+
+    if (!coin) {
+      return res.status(400).json({ error: "Select a coin to roll for" });
+    }
+
+    const coinConfig = SUPPORTED_COINS.find(c => c.id === coin);
+    if (!coinConfig) {
+      return res.status(400).json({ error: "Unsupported coin" });
+    }
+
+    const wallet = await db.select().from(faucetWallets)
+      .where(and(eq(faucetWallets.userId, userId), eq(faucetWallets.coin, coin)));
+
+    if (wallet.length === 0) {
+      return res.status(400).json({ error: `Add your ${coinConfig.name} wallet address first` });
+    }
+
+    const lastRolls = await db.select().from(faucetRolls)
+      .where(eq(faucetRolls.userId, userId))
+      .orderBy(desc(faucetRolls.createdAt))
+      .limit(1);
+
+    if (lastRolls.length > 0) {
+      const nextRollAt = new Date(lastRolls[0].createdAt!.getTime() + ROLL_COOLDOWN_MS);
+      if (new Date() < nextRollAt) {
+        return res.status(429).json({ error: "Cooldown active", nextRollAt: nextRollAt.toISOString() });
+      }
+    }
+
+    const rollValue = Math.floor(Math.random() * 1000) + 1; // 1-1000
+    const minReward = parseFloat(coinConfig.minReward);
+    const maxReward = parseFloat(coinConfig.maxReward);
+    const reward = minReward + (rollValue / 1000) * (maxReward - minReward);
+    const amount = reward.toFixed(coinConfig.minReward.split('.')[1]?.length || 8);
+
+    const [roll] = await db.insert(faucetRolls).values({
+      userId,
+      coin,
+      amount,
+      rollValue,
+      walletAddress: wallet[0].walletAddress,
+      status: "pending",
+    }).returning();
+
+    res.json({
+      roll,
+      message: `You rolled ${rollValue}/1000 and earned ${amount} ${coin}!`,
+    });
+  });
+
+  app.get("/api/faucet/stats", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const rolls = await db.select().from(faucetRolls).where(eq(faucetRolls.userId, userId));
+
+    const stats: Record<string, { totalRolls: number; totalEarned: string }> = {};
+    for (const roll of rolls) {
+      if (!stats[roll.coin]) {
+        stats[roll.coin] = { totalRolls: 0, totalEarned: "0" };
+      }
+      stats[roll.coin].totalRolls++;
+      stats[roll.coin].totalEarned = (parseFloat(stats[roll.coin].totalEarned) + parseFloat(roll.amount)).toFixed(8);
+    }
+
+    res.json({ totalRolls: rolls.length, coinStats: stats });
   });
 
   // Seed data

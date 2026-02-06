@@ -75,6 +75,28 @@ export const appRatings = pgTable("app_ratings", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Faucet - Crypto wallet preferences
+export const faucetWallets = pgTable("faucet_wallets", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  coin: text("coin").notNull(), // BTC, ETH, SOL, ADA, DOGE, MATIC
+  walletAddress: text("wallet_address").notNull(),
+  enabled: boolean("enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Faucet - Roll history
+export const faucetRolls = pgTable("faucet_rolls", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  coin: text("coin").notNull(),
+  amount: text("amount").notNull(),
+  rollValue: integer("roll_value").notNull(), // 1-1000
+  walletAddress: text("wallet_address").notNull(),
+  status: text("status").notNull().default("pending"), // pending, credited
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 
 export const challengesRelations = relations(challenges, ({ many }) => ({
@@ -111,6 +133,20 @@ export const appRatingsRelations = relations(appRatings, ({ one }) => ({
   }),
 }));
 
+export const faucetWalletsRelations = relations(faucetWallets, ({ one }) => ({
+  user: one(users, {
+    fields: [faucetWallets.userId],
+    references: [users.id],
+  }),
+}));
+
+export const faucetRollsRelations = relations(faucetRolls, ({ one }) => ({
+  user: one(users, {
+    fields: [faucetRolls.userId],
+    references: [users.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
 
 export const insertChallengeSchema = createInsertSchema(challenges).omit({ id: true, createdAt: true });
@@ -118,6 +154,8 @@ export const insertSubmissionSchema = createInsertSchema(submissions).omit({ id:
 export const insertDirectMessageSchema = createInsertSchema(directMessages).omit({ id: true, createdAt: true, read: true });
 export const insertAppSchema = createInsertSchema(apps).omit({ id: true, createdAt: true, updatedAt: true, downloads: true, featured: true });
 export const insertAppRatingSchema = createInsertSchema(appRatings).omit({ id: true, createdAt: true });
+export const insertFaucetWalletSchema = createInsertSchema(faucetWallets).omit({ id: true, createdAt: true });
+export const insertFaucetRollSchema = createInsertSchema(faucetRolls).omit({ id: true, createdAt: true, status: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -132,6 +170,11 @@ export type App = typeof apps.$inferSelect;
 export type InsertApp = z.infer<typeof insertAppSchema>;
 export type AppRating = typeof appRatings.$inferSelect;
 export type InsertAppRating = z.infer<typeof insertAppRatingSchema>;
+
+export type FaucetWallet = typeof faucetWallets.$inferSelect;
+export type InsertFaucetWallet = z.infer<typeof insertFaucetWalletSchema>;
+export type FaucetRoll = typeof faucetRolls.$inferSelect;
+export type InsertFaucetRoll = z.infer<typeof insertFaucetRollSchema>;
 
 // Request types
 export type CreateChallengeRequest = InsertChallenge;
