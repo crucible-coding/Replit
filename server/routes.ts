@@ -8,7 +8,7 @@ import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
-import { users, globalChatMessages, faucetWallets, faucetRolls, contestSeasons, submissions } from "@shared/schema";
+import { users, globalChatMessages, faucetWallets, faucetRolls, faucetStakes, contestSeasons, submissions } from "@shared/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import crypto from "crypto";
 import path from "path";
@@ -1244,7 +1244,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const rollValue = Math.floor(Math.random() * 1000) + 1; // 1-1000
     const minReward = parseFloat(coinConfig.minReward);
     const maxReward = parseFloat(coinConfig.maxReward);
-    const reward = minReward + (rollValue / 1000) * (maxReward - minReward);
+    let reward = minReward + (rollValue / 1000) * (maxReward - minReward);
+
+    // Premium subscribers get 2x faucet rewards
+    const tier = await storage.getUserSubscriptionTier(userId);
+    const isPremium = tier === 'pro' || tier === 'elite';
+    if (isPremium) {
+      reward *= 2;
+    }
+
     const amount = reward.toFixed(coinConfig.minReward.split('.')[1]?.length || 8);
 
     const [roll] = await db.insert(faucetRolls).values({
@@ -1258,7 +1266,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
     res.json({
       roll,
-      message: `You rolled ${rollValue}/1000 and earned ${amount} ${coin}!`,
+      message: `You rolled ${rollValue}/1000 and earned ${amount} ${coin}!${isPremium ? ' (2x Premium Bonus!)' : ''}`,
+      premiumBonus: isPremium,
     });
   });
 
@@ -1341,6 +1350,147 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json({
       message: "Cashout request submitted! Your crypto will be sent to your registered wallets within 48 hours.",
       totalUsdValue: parseFloat(totalUsdValue.toFixed(2)),
+    });
+  });
+
+  // === ETH STAKING (3% annual yield) ===
+  const ETH_STAKING_APY = 0.03; // 3% annual
+
+  // Get user's staking info
+  app.get("/api/faucet/staking", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const stakes = await db.select().from(faucetStakes)
+      .where(and(eq(faucetStakes.userId, userId), eq(faucetStakes.active, true)));
+
+    // Calculate accrued rewards for each active stake
+    const now = new Date();
+    let totalStaked = 0;
+    let totalRewards = 0;
+
+    const stakeDetails = stakes.map(stake => {
+      const stakedAmount = parseFloat(stake.amountStaked);
+      const lastReward = new Date(stake.lastRewardAt!);
+      const daysSinceReward = (now.getTime() - lastReward.getTime()) / (1000 * 60 * 60 * 24);
+      const dailyRate = ETH_STAKING_APY / 365;
+      const pendingReward = stakedAmount * dailyRate * daysSinceReward;
+      const earnedSoFar = parseFloat(stake.rewardsEarned) + pendingReward;
+
+      totalStaked += stakedAmount;
+      totalRewards += earnedSoFar;
+
+      return {
+        ...stake,
+        pendingReward: pendingReward.toFixed(10),
+        totalEarned: earnedSoFar.toFixed(10),
+      };
+    });
+
+    res.json({
+      stakes: stakeDetails,
+      totalStakedETH: totalStaked.toFixed(10),
+      totalRewardsETH: totalRewards.toFixed(10),
+      apy: ETH_STAKING_APY * 100,
+    });
+  });
+
+  // Stake ETH from faucet balance
+  app.post("/api/faucet/stake", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { amount } = req.body;
+
+    if (!amount || parseFloat(amount) <= 0) {
+      return res.status(400).json({ error: "Enter a valid ETH amount to stake" });
+    }
+
+    // Calculate user's available ETH balance from rolls
+    const rolls = await db.select().from(faucetRolls)
+      .where(and(eq(faucetRolls.userId, userId), eq(faucetRolls.coin, "ETH")));
+
+    let ethBalance = 0;
+    for (const roll of rolls) {
+      ethBalance += parseFloat(roll.amount);
+    }
+
+    // Subtract already staked amounts
+    const activeStakes = await db.select().from(faucetStakes)
+      .where(and(eq(faucetStakes.userId, userId), eq(faucetStakes.active, true)));
+
+    let totalStaked = 0;
+    for (const stake of activeStakes) {
+      totalStaked += parseFloat(stake.amountStaked);
+    }
+
+    const available = ethBalance - totalStaked;
+    const stakeAmount = parseFloat(amount);
+
+    if (stakeAmount > available) {
+      return res.status(400).json({
+        error: `Not enough ETH. Available: ${available.toFixed(10)} ETH`,
+        available: available.toFixed(10),
+      });
+    }
+
+    const [stake] = await db.insert(faucetStakes).values({
+      userId,
+      amountStaked: stakeAmount.toFixed(10),
+      rewardsEarned: "0",
+      active: true,
+    }).returning();
+
+    res.json({
+      stake,
+      message: `Staked ${stakeAmount.toFixed(10)} ETH at 3% APY!`,
+    });
+  });
+
+  // Unstake ETH - collect rewards
+  app.post("/api/faucet/unstake/:id", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const stakeId = parseInt(req.params.id);
+
+    const stakes = await db.select().from(faucetStakes)
+      .where(and(eq(faucetStakes.id, stakeId), eq(faucetStakes.userId, userId), eq(faucetStakes.active, true)));
+
+    if (stakes.length === 0) {
+      return res.status(404).json({ error: "Stake not found" });
+    }
+
+    const stake = stakes[0];
+    const now = new Date();
+    const lastReward = new Date(stake.lastRewardAt!);
+    const daysSinceReward = (now.getTime() - lastReward.getTime()) / (1000 * 60 * 60 * 24);
+    const dailyRate = ETH_STAKING_APY / 365;
+    const finalReward = parseFloat(stake.amountStaked) * dailyRate * daysSinceReward;
+    const totalRewards = parseFloat(stake.rewardsEarned) + finalReward;
+
+    // Mark stake as inactive and record final rewards
+    await db.update(faucetStakes)
+      .set({
+        active: false,
+        unstakedAt: now,
+        rewardsEarned: totalRewards.toFixed(10),
+        lastRewardAt: now,
+      })
+      .where(eq(faucetStakes.id, stakeId));
+
+    // Credit the rewards as an ETH roll entry so it counts toward their balance
+    if (totalRewards > 0) {
+      const wallet = await db.select().from(faucetWallets)
+        .where(and(eq(faucetWallets.userId, userId), eq(faucetWallets.coin, "ETH")));
+
+      await db.insert(faucetRolls).values({
+        userId,
+        coin: "ETH",
+        amount: totalRewards.toFixed(10),
+        rollValue: 0,
+        walletAddress: wallet.length > 0 ? wallet[0].walletAddress : "staking_reward",
+        status: "staking_reward",
+      });
+    }
+
+    res.json({
+      message: `Unstaked ${stake.amountStaked} ETH. Earned ${totalRewards.toFixed(10)} ETH in staking rewards!`,
+      rewardsEarned: totalRewards.toFixed(10),
     });
   });
 

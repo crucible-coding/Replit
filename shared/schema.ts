@@ -97,6 +97,18 @@ export const faucetRolls = pgTable("faucet_rolls", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Faucet - ETH Staking (3% annual yield)
+export const faucetStakes = pgTable("faucet_stakes", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  amountStaked: text("amount_staked").notNull(), // ETH amount staked
+  rewardsEarned: text("rewards_earned").notNull().default("0"),
+  active: boolean("active").default(true),
+  stakedAt: timestamp("staked_at").defaultNow(),
+  lastRewardAt: timestamp("last_reward_at").defaultNow(),
+  unstakedAt: timestamp("unstaked_at"),
+});
+
 // Contest Seasons - track quarterly contests
 export const contestSeasons = pgTable("contest_seasons", {
   id: serial("id").primaryKey(),
@@ -169,6 +181,7 @@ export const insertAppSchema = createInsertSchema(apps).omit({ id: true, created
 export const insertAppRatingSchema = createInsertSchema(appRatings).omit({ id: true, createdAt: true });
 export const insertFaucetWalletSchema = createInsertSchema(faucetWallets).omit({ id: true, createdAt: true });
 export const insertFaucetRollSchema = createInsertSchema(faucetRolls).omit({ id: true, createdAt: true, status: true });
+export const insertFaucetStakeSchema = createInsertSchema(faucetStakes).omit({ id: true, stakedAt: true, lastRewardAt: true, unstakedAt: true });
 export const insertContestSeasonSchema = createInsertSchema(contestSeasons).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
@@ -189,6 +202,8 @@ export type FaucetWallet = typeof faucetWallets.$inferSelect;
 export type InsertFaucetWallet = z.infer<typeof insertFaucetWalletSchema>;
 export type FaucetRoll = typeof faucetRolls.$inferSelect;
 export type InsertFaucetRoll = z.infer<typeof insertFaucetRollSchema>;
+export type FaucetStake = typeof faucetStakes.$inferSelect;
+export type InsertFaucetStake = z.infer<typeof insertFaucetStakeSchema>;
 export type ContestSeason = typeof contestSeasons.$inferSelect;
 export type InsertContestSeason = z.infer<typeof insertContestSeasonSchema>;
 

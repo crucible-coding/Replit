@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { motion, AnimatePresence } from "framer-motion";
-import { Droplets, Wallet, History, Coins, Plus, Trash2, Dices, Clock, TrendingUp } from "lucide-react";
+import { Droplets, Wallet, History, Coins, Plus, Trash2, Dices, Clock, TrendingUp, Loader2 } from "lucide-react";
 import { SiBitcoin, SiEthereum, SiSolana, SiDogecoin, SiPolygon } from "react-icons/si";
 
 const COIN_ICONS: Record<string, any> = {
@@ -85,13 +85,20 @@ export default function Faucet() {
   const [rollResult, setRollResult] = useState<{ rollValue: number; amount: string; coin: string } | null>(null);
   const [displayNumber, setDisplayNumber] = useState(0);
   const [countdown, setCountdown] = useState("");
-  const [activeTab, setActiveTab] = useState<"roll" | "wallets" | "history">("roll");
+  const [activeTab, setActiveTab] = useState<"roll" | "wallets" | "history" | "staking">("roll");
+  const [stakeInput, setStakeInput] = useState("");
 
   const { data: coins = [] } = useQuery<CoinConfig[]>({ queryKey: ["/api/faucet/coins"] });
   const { data: wallets = [] } = useQuery<FaucetWallet[]>({ queryKey: ["/api/faucet/wallets"] });
   const { data: cooldown } = useQuery<CooldownInfo>({ queryKey: ["/api/faucet/cooldown"], refetchInterval: 5000 });
   const { data: history = [] } = useQuery<FaucetRoll[]>({ queryKey: ["/api/faucet/history"] });
   const { data: stats } = useQuery<FaucetStats>({ queryKey: ["/api/faucet/stats"] });
+  const { data: stakingData } = useQuery<{
+    stakes: any[];
+    totalStakedETH: string;
+    totalRewardsETH: string;
+    apy: number;
+  }>({ queryKey: ["/api/faucet/staking"] });
 
   const updateCountdown = useCallback(() => {
     if (!cooldown?.nextRollAt) {
@@ -159,6 +166,38 @@ export default function Faucet() {
     },
   });
 
+  const stakeMutation = useMutation({
+    mutationFn: async (amount: string) => {
+      const res = await apiRequest("POST", "/api/faucet/stake", { amount });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/faucet/staking"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/faucet/stats"] });
+      setStakeInput("");
+      toast({ title: "Staked!", description: data.message });
+    },
+    onError: (e: any) => {
+      toast({ title: "Can't stake", description: e.message, variant: "destructive" });
+    },
+  });
+
+  const unstakeMutation = useMutation({
+    mutationFn: async (stakeId: number) => {
+      const res = await apiRequest("POST", `/api/faucet/unstake/${stakeId}`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/faucet/staking"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/faucet/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/faucet/history"] });
+      toast({ title: "Unstaked!", description: data.message });
+    },
+    onError: (e: any) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
+
   const handleRoll = () => {
     if (!selectedCoin) {
       toast({ title: "Pick a coin", description: "Select which coin you want to roll for.", variant: "destructive" });
@@ -221,8 +260,8 @@ export default function Faucet() {
           </div>
         )}
 
-        <div className="flex justify-center gap-2 mb-6">
-          {(["roll", "wallets", "history"] as const).map((tab) => (
+        <div className="flex justify-center gap-2 mb-6 flex-wrap">
+          {(["roll", "wallets", "history", "staking"] as const).map((tab) => (
             <Button
               key={tab}
               variant={activeTab === tab ? "default" : "outline"}
@@ -232,7 +271,8 @@ export default function Faucet() {
               {tab === "roll" && <Dices className="w-4 h-4 mr-2" />}
               {tab === "wallets" && <Wallet className="w-4 h-4 mr-2" />}
               {tab === "history" && <History className="w-4 h-4 mr-2" />}
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {tab === "staking" && <TrendingUp className="w-4 h-4 mr-2" />}
+              {tab === "staking" ? "Stake ETH" : tab.charAt(0).toUpperCase() + tab.slice(1)}
             </Button>
           ))}
         </div>
@@ -496,6 +536,99 @@ export default function Faucet() {
                         </div>
                       );
                     })}
+                  </div>
+                </Card>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === "staking" && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="max-w-2xl mx-auto space-y-6">
+              <Card className="p-6 bg-gradient-to-br from-indigo-950/40 to-purple-950/40 border-indigo-500/20">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                    <SiEthereum className="w-5 h-5 text-indigo-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-bold text-lg">ETH Staking</h3>
+                    <p className="text-sm text-muted-foreground">Earn 3% APY on your Ethereum balance</p>
+                  </div>
+                  <Badge className="ml-auto bg-indigo-500 text-white">3% APY</Badge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <Card className="p-4 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Total Staked</p>
+                    <p className="font-bold text-indigo-300" data-testid="text-total-staked">
+                      {stakingData?.totalStakedETH || "0"} ETH
+                    </p>
+                  </Card>
+                  <Card className="p-4 text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Rewards Earned</p>
+                    <p className="font-bold text-green-400" data-testid="text-staking-rewards">
+                      {stakingData?.totalRewardsETH || "0"} ETH
+                    </p>
+                  </Card>
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">Stake your ETH earnings</p>
+                  <div className="flex gap-2">
+                    <Input
+                      type="text"
+                      placeholder="Amount of ETH to stake"
+                      value={stakeInput}
+                      onChange={(e) => setStakeInput(e.target.value)}
+                      className="bg-card border-white/10"
+                      data-testid="input-stake-amount"
+                    />
+                    <Button
+                      onClick={() => stakeInput && stakeMutation.mutate(stakeInput)}
+                      disabled={!stakeInput || stakeMutation.isPending}
+                      data-testid="button-stake"
+                    >
+                      {stakeMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Stake"}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Stake ETH from your faucet balance. Earn 3% annually. Unstake anytime to collect rewards.
+                    Premium subscribers earn 2x faucet rewards to build their stake faster!
+                  </p>
+                </div>
+              </Card>
+
+              {stakingData?.stakes && stakingData.stakes.length > 0 && (
+                <Card className="p-6">
+                  <h3 className="font-bold mb-4">Active Stakes</h3>
+                  <div className="space-y-3">
+                    {stakingData.stakes.map((stake: any) => (
+                      <div key={stake.id} className="flex items-center justify-between gap-4 p-3 rounded-md bg-white/5 border border-white/10">
+                        <div className="flex items-center gap-3">
+                          <SiEthereum className="w-5 h-5 text-indigo-400" />
+                          <div>
+                            <p className="font-bold text-sm">{stake.amountStaked} ETH</p>
+                            <p className="text-xs text-muted-foreground">
+                              Staked {new Date(stake.stakedAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs text-green-400 font-medium">+{stake.totalEarned} ETH</p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => unstakeMutation.mutate(stake.id)}
+                            disabled={unstakeMutation.isPending}
+                            className="mt-1"
+                            data-testid={`button-unstake-${stake.id}`}
+                          >
+                            Unstake
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </Card>
               )}
