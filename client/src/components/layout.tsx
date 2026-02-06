@@ -71,7 +71,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link href="/chess" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chess</Link>
                 <Link href="/chat" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Chat</Link>
                 <Link href="/messages" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">DMs</Link>
-                <a href="https://crux-faucet.replit.app" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <a href="https://crux-faucet.replit.app" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-1">
                   <Droplets className="w-4 h-4" />Faucet
                 </a>
                 <Link href="/profile" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">Profile</Link>
@@ -138,8 +138,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <NavLink href="/messages" icon={MessageSquare}>DMs</NavLink>
                   <a 
                     href="https://crux-faucet.replit.app" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
                     className="flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-all duration-200"
                   >
                     <Droplets className="w-5 h-5" />
