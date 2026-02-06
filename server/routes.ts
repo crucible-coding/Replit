@@ -487,6 +487,61 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Contest Race Leaderboard - shows everyone's progress toward 30 challenges with 90%+
+  // Race is tied to the active season. Winners can't claim until season ends (you get paid first).
+  app.get("/api/contest/race", async (_req, res) => {
+    try {
+      // Get active season
+      const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
+      const activeSeason = seasons.find(s => s.active) || seasons[0] || null;
+
+      const result = await db.execute(sql`
+        SELECT 
+          s.user_id,
+          u.first_name,
+          u.last_name,
+          u.profile_image_url,
+          COUNT(DISTINCT s.challenge_id) as qualifying_challenges,
+          MAX(s.ai_score) as best_score,
+          COALESCE(SUM(CASE WHEN s.ai_score >= 90 THEN 1 ELSE 0 END), 0) as total_qualifying_submissions
+        FROM submissions s
+        JOIN users u ON s.user_id = u.id
+        WHERE s.ai_score >= 90
+        GROUP BY s.user_id, u.first_name, u.last_name, u.profile_image_url
+        ORDER BY qualifying_challenges DESC, best_score DESC
+        LIMIT 50
+      `);
+
+      const racers = result.rows.map((row: any, index: number) => ({
+        rank: index + 1,
+        userId: row.user_id,
+        name: `${row.first_name || 'Anonymous'} ${row.last_name?.charAt(0) || ''}`.trim(),
+        profileImage: row.profile_image_url,
+        qualifyingChallenges: Number(row.qualifying_challenges),
+        totalRequired: 30,
+        percentage: Math.min(Math.round((Number(row.qualifying_challenges) / 30) * 100), 100),
+        bestScore: Number(row.best_score),
+      }));
+
+      // Season determines when winners are paid - race runs until season end date
+      const seasonInfo = activeSeason ? {
+        name: activeSeason.name,
+        seasonNumber: activeSeason.seasonNumber,
+        startDate: activeSeason.startDate,
+        endDate: activeSeason.endDate,
+        prizeAmount: activeSeason.prizeAmount,
+        active: activeSeason.active,
+        // Winners are only paid AFTER this date - ensures you collect subscription revenue first
+        payoutAfter: activeSeason.endDate,
+      } : null;
+
+      res.json({ racers, season: seasonInfo });
+    } catch (error) {
+      console.error("Contest race error:", error);
+      res.json({ racers: [], season: null });
+    }
+  });
+
   // Submissions
   app.get(api.submissions.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
