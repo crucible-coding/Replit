@@ -495,6 +495,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       const seasons = await db.select().from(contestSeasons).orderBy(desc(contestSeasons.id));
       const activeSeason = seasons.find(s => s.active) || seasons[0] || null;
 
+      const seasonStart = activeSeason?.startDate ? new Date(activeSeason.startDate) : new Date(0);
+      const seasonEnd = activeSeason?.endDate ? new Date(activeSeason.endDate) : new Date("2099-12-31");
+
       const result = await db.execute(sql`
         SELECT 
           s.user_id,
@@ -507,6 +510,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         FROM submissions s
         JOIN users u ON s.user_id = u.id
         WHERE s.ai_score >= 90
+          AND s.created_at >= ${seasonStart}
+          AND s.created_at <= ${seasonEnd}
         GROUP BY s.user_id, u.first_name, u.last_name, u.profile_image_url
         ORDER BY qualifying_challenges DESC, best_score DESC
         LIMIT 50
@@ -523,7 +528,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         bestScore: Number(row.best_score),
       }));
 
-      // Season determines when winners are paid - race runs until season end date
+      const now = new Date();
+      const payoutEligible = activeSeason?.endDate
+        ? now >= new Date(activeSeason.endDate) && !activeSeason.active
+        : false;
+
       const seasonInfo = activeSeason ? {
         name: activeSeason.name,
         seasonNumber: activeSeason.seasonNumber,
@@ -531,8 +540,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         endDate: activeSeason.endDate,
         prizeAmount: activeSeason.prizeAmount,
         active: activeSeason.active,
-        // Winners are only paid AFTER this date - ensures you collect subscription revenue first
         payoutAfter: activeSeason.endDate,
+        payoutEligible,
       } : null;
 
       res.json({ racers, season: seasonInfo });
