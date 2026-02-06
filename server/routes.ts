@@ -453,6 +453,35 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  // Contest Progress
+  app.get("/api/contest/progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const allSubmissions = await storage.getSubmissionsByUser(userId);
+      const allChallenges = await storage.getChallenges();
+      const totalRequired = 30;
+
+      const qualifyingChallengeIds = new Set<number>();
+      for (const sub of allSubmissions) {
+        if (sub.aiScore && sub.aiScore >= 90) {
+          qualifyingChallengeIds.add(sub.challengeId);
+        }
+      }
+
+      const completed = qualifyingChallengeIds.size;
+      const percentage = Math.round((completed / totalRequired) * 100);
+
+      res.json({
+        completed,
+        totalRequired,
+        percentage: Math.min(percentage, 100),
+        totalChallenges: allChallenges.length,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get contest progress" });
+    }
+  });
+
   // Submissions
   app.get(api.submissions.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

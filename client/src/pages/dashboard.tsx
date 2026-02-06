@@ -7,27 +7,122 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Plus, Search, Loader2 } from "lucide-react";
+import { Plus, Search, Loader2, Crown, Trophy, ArrowRight, Target, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Link } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertChallengeSchema } from "@shared/schema";
 import type { CreateChallengeRequest } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 
 export default function Dashboard() {
   const { data: challenges, isLoading } = useChallenges();
   const [search, setSearch] = useState("");
 
+  const { data: contestProgress } = useQuery<{
+    completed: number;
+    totalRequired: number;
+    percentage: number;
+    totalChallenges: number;
+  }>({ queryKey: ["/api/contest/progress"] });
+
   const filteredChallenges = challenges?.filter(c => 
     c.title.toLowerCase().includes(search.toLowerCase()) || 
     c.category.toLowerCase().includes(search.toLowerCase())
   );
 
+  const progressPct = contestProgress?.percentage ?? 0;
+  const completed = contestProgress?.completed ?? 0;
+  const totalRequired = contestProgress?.totalRequired ?? 30;
+
   return (
     <Layout>
       <div className="container mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <Card className="p-5 bg-gradient-to-r from-amber-950/60 via-orange-950/40 to-amber-950/60 border-amber-500/30 relative overflow-visible">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                    <Trophy className="w-6 h-6 text-amber-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge className="bg-amber-500 text-black">
+                        <Crown className="w-3 h-3 mr-1" /> Grand Prize - Quarterly
+                      </Badge>
+                      <Badge variant="outline" className="border-green-500/50 text-green-400">$5,000 Cash</Badge>
+                    </div>
+                    <h3 className="font-display font-bold text-lg mt-1">Win a Developer Position</h3>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground flex-1 text-center sm:text-left">
+                  Complete ALL 30 challenges with 90%+ AI scores. First 3 winners become Crucible developers. 1st place gets Lead Developer + $5,000. Contest resets every 3 months.
+                </p>
+                <Link href="/pricing">
+                  <Button variant="outline" className="border-amber-500/50 text-amber-400 shrink-0" data-testid="button-contest-details">
+                    Get Pro <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="space-y-2" data-testid="contest-progress-bar">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Target className="w-4 h-4 text-amber-400" />
+                    <span className="text-sm font-medium text-amber-200">Your Progress</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-amber-300" data-testid="text-progress-count">
+                      {completed} / {totalRequired}
+                    </span>
+                    <span className="text-xs text-muted-foreground">challenges with 90%+</span>
+                  </div>
+                </div>
+                <div className="w-full h-3 rounded-full bg-amber-950/80 border border-amber-500/20 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{
+                      background: progressPct >= 100
+                        ? "linear-gradient(90deg, #22c55e, #4ade80)"
+                        : "linear-gradient(90deg, #f59e0b, #ef4444)",
+                    }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(progressPct, 2)}%` }}
+                    transition={{ duration: 1, ease: "easeOut", delay: 0.3 }}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs text-muted-foreground">
+                    {progressPct === 0
+                      ? "Start solving challenges to begin your journey"
+                      : progressPct >= 100
+                        ? "You've qualified! Submit your application for the Grand Prize!"
+                        : `${100 - progressPct}% to go - keep grinding!`}
+                  </p>
+                  {progressPct > 0 && progressPct < 100 && (
+                    <div className="flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-amber-400" />
+                      <span className="text-xs text-amber-300 font-medium">
+                        {totalRequired - completed} more to win
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div>
             <h1 className="text-3xl font-display font-bold mb-2">Available Challenges</h1>
