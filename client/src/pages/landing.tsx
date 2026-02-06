@@ -2,7 +2,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout";
-import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail } from "lucide-react";
+import { SiGoogle, SiApple, SiGithub } from "react-icons/si";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -119,6 +120,37 @@ export default function Landing() {
                   <Crown className="w-5 h-5 mr-2" /> View Pro Plans
                 </Button>
               </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 }}
+              className="mt-8 flex flex-col items-center gap-3"
+            >
+              <p className="text-sm text-muted-foreground">Sign up with</p>
+              <div className="flex items-center gap-3">
+                <a href="/api/login" data-testid="button-login-google">
+                  <Button size="icon" variant="outline" className="rounded-full border-white/10">
+                    <SiGoogle className="w-4 h-4" />
+                  </Button>
+                </a>
+                <a href="/api/login" data-testid="button-login-apple">
+                  <Button size="icon" variant="outline" className="rounded-full border-white/10">
+                    <SiApple className="w-5 h-5" />
+                  </Button>
+                </a>
+                <a href="/api/login" data-testid="button-login-github">
+                  <Button size="icon" variant="outline" className="rounded-full border-white/10">
+                    <SiGithub className="w-4 h-4" />
+                  </Button>
+                </a>
+                <a href="/api/login" data-testid="button-login-email">
+                  <Button size="icon" variant="outline" className="rounded-full border-white/10">
+                    <Mail className="w-4 h-4" />
+                  </Button>
+                </a>
+              </div>
             </motion.div>
           </div>
         </div>
