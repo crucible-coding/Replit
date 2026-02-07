@@ -2,21 +2,54 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout";
-import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail, MessageSquare, Send } from "lucide-react";
 import { SiGoogle, SiApple, SiGithub } from "react-icons/si";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useEffect, useState } from "react";
 
 export default function Landing() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   
+  const { toast } = useToast();
+  const [suggestionName, setSuggestionName] = useState("");
+  const [suggestionEmail, setSuggestionEmail] = useState("");
+  const [suggestionMessage, setSuggestionMessage] = useState("");
+  const [suggestionCategory, setSuggestionCategory] = useState("general");
+  const [suggestionSent, setSuggestionSent] = useState(false);
+
+  const submitSuggestion = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/suggestions", {
+        name: suggestionName,
+        email: suggestionEmail,
+        message: suggestionMessage,
+        category: suggestionCategory,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      setSuggestionSent(true);
+      setSuggestionName("");
+      setSuggestionEmail("");
+      setSuggestionMessage("");
+      toast({ title: "Sent!", description: "Thanks for your feedback. We read every message." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to send. Please try again.", variant: "destructive" });
+    },
+  });
+
   const { data: liveStats } = useQuery<{ developers: number; submissions: number; challenges: number }>({
     queryKey: ['/api/stats/live'],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 30000,
   });
 
   useEffect(() => {
@@ -524,6 +557,111 @@ export default function Landing() {
           </motion.div>
         </div>
 
+        {/* Suggestions / Feedback Section */}
+        <div className="container mx-auto px-4 py-16" id="suggestions">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-2xl mx-auto"
+          >
+            <div className="text-center mb-8">
+              <Badge className="mb-4 bg-primary/10 text-primary border-primary/20">
+                <MessageSquare className="w-3 h-3 mr-1" /> We Listen
+              </Badge>
+              <h2 className="text-3xl font-display font-bold mb-3">
+                Got a Suggestion?
+              </h2>
+              <p className="text-muted-foreground">
+                Help us build the platform you want. Every message is read by the team.
+              </p>
+            </div>
+
+            {suggestionSent ? (
+              <Card className="p-8 text-center">
+                <Send className="w-10 h-10 text-green-500 mx-auto mb-4" />
+                <h3 className="text-xl font-bold mb-2">Message Sent!</h3>
+                <p className="text-muted-foreground mb-4">Thanks for your feedback. We read every message and take suggestions seriously.</p>
+                <Button variant="outline" onClick={() => setSuggestionSent(false)} data-testid="button-send-another">
+                  Send Another
+                </Button>
+              </Card>
+            ) : (
+              <Card className="p-6">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block text-muted-foreground">Name (optional)</label>
+                      <Input
+                        placeholder="Your name"
+                        value={suggestionName}
+                        onChange={(e) => setSuggestionName(e.target.value)}
+                        data-testid="input-suggestion-name"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block text-muted-foreground">Email</label>
+                      <Input
+                        type="email"
+                        placeholder="you@example.com"
+                        value={suggestionEmail}
+                        onChange={(e) => setSuggestionEmail(e.target.value)}
+                        required
+                        data-testid="input-suggestion-email"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block text-muted-foreground">Category</label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { value: "general", label: "General" },
+                        { value: "feature", label: "Feature Request" },
+                        { value: "bug", label: "Bug Report" },
+                        { value: "affiliate", label: "Affiliate / Partnership" },
+                      ].map((cat) => (
+                        <Button
+                          key={cat.value}
+                          variant={suggestionCategory === cat.value ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setSuggestionCategory(cat.value)}
+                          data-testid={`button-category-${cat.value}`}
+                        >
+                          {cat.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block text-muted-foreground">Message</label>
+                    <Textarea
+                      placeholder="Tell us what you think, what you'd like to see, or how we can improve..."
+                      value={suggestionMessage}
+                      onChange={(e) => setSuggestionMessage(e.target.value)}
+                      rows={4}
+                      className="resize-none"
+                      data-testid="input-suggestion-message"
+                    />
+                  </div>
+                  <Button
+                    className="w-full"
+                    disabled={!suggestionEmail || !suggestionMessage || submitSuggestion.isPending}
+                    onClick={() => submitSuggestion.mutate()}
+                    data-testid="button-submit-suggestion"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    {submitSuggestion.isPending ? "Sending..." : "Send Feedback"}
+                  </Button>
+                </div>
+              </Card>
+            )}
+
+            <p className="text-center text-xs text-muted-foreground mt-4">
+              Or email us directly at <a href="mailto:support@crucible.dev" className="text-primary hover:underline">support@crucible.dev</a>
+            </p>
+          </motion.div>
+        </div>
+
         {/* Footer with Business Info for Stripe */}
         <footer className="border-t border-white/10 mt-12">
           <div className="container mx-auto px-4 py-12">
@@ -556,6 +694,8 @@ export default function Landing() {
                 <h4 className="font-semibold mb-4">Support</h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li><a href="mailto:support@crucible.dev" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                  <li><a href="#suggestions" className="hover:text-foreground transition-colors">Suggestions</a></li>
+                  <li><Link href="/referral" className="hover:text-foreground transition-colors">Affiliate Program</Link></li>
                   <li><span>Terms of Service</span></li>
                   <li><span>Privacy Policy</span></li>
                 </ul>

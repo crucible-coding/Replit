@@ -8,7 +8,7 @@ import { getStripePublishableKey } from "./stripeClient";
 import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
-import { users, globalChatMessages, faucetWallets, faucetRolls, faucetStakes, contestSeasons, submissions } from "@shared/schema";
+import { users, globalChatMessages, faucetWallets, faucetRolls, faucetStakes, contestSeasons, submissions, suggestions } from "@shared/schema";
 import { eq, sql, desc, and } from "drizzle-orm";
 import crypto from "crypto";
 import path from "path";
@@ -81,6 +81,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   });
 
   // Live stats for landing page
+  // Suggestions / Feedback - no auth required
+  app.post("/api/suggestions", async (req, res) => {
+    try {
+      const { name, email, message, category } = req.body;
+      if (!email || !message) {
+        return res.status(400).json({ error: "Email and message are required" });
+      }
+      await db.insert(suggestions).values({
+        name: name || null,
+        email,
+        message,
+        category: category || "general",
+      });
+      res.json({ success: true, message: "Thanks for your feedback!" });
+    } catch (error) {
+      console.error("Suggestion error:", error);
+      res.status(500).json({ error: "Failed to submit suggestion" });
+    }
+  });
+
+  // Admin: view suggestions
+  app.get("/api/admin/suggestions", isAuthenticated, async (req: any, res) => {
+    try {
+      const allSuggestions = await db.select().from(suggestions).orderBy(desc(suggestions.createdAt)).limit(100);
+      res.json(allSuggestions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch suggestions" });
+    }
+  });
+
   app.get("/api/stats/live", async (req, res) => {
     try {
       const userCount = await db.execute(sql`SELECT COUNT(*) as count FROM users`);

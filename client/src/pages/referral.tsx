@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket, DollarSign, Target, Medal } from "lucide-react";
+import { Crown, Users, Trophy, Copy, Share2, Zap, GraduationCap, Rocket, DollarSign, Target, Medal, TrendingUp, Percent, Gift, Star } from "lucide-react";
 import { Link } from "wouter";
 import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
@@ -244,6 +244,88 @@ export default function Referral() {
               </div>
             ))}
           </div>
+        </motion.div>
+
+        {/* Affiliate Program Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.52 }}
+          className="mt-12"
+          id="affiliate"
+        >
+          <div className="text-center mb-8">
+            <Badge className="mb-4 bg-green-500/10 text-green-500 border-green-500/20">
+              <TrendingUp className="w-3 h-3 mr-1" /> Affiliate Program
+            </Badge>
+            <h2 className="text-3xl font-display font-bold mb-3">
+              Earn While You <span className="text-green-500">Share</span>
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto">
+              Turn your network into income. Earn commissions for every subscriber you bring to Crucible.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <Card className="p-6 text-center border-white/10">
+              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
+                <Percent className="w-6 h-6 text-green-500" />
+              </div>
+              <h3 className="font-bold text-lg mb-1">20% Commission</h3>
+              <p className="text-sm text-muted-foreground">
+                Earn 20% recurring commission on every subscriber you refer. Pro referral = $3.80/mo. Elite = $7.80/mo.
+              </p>
+            </Card>
+            <Card className="p-6 text-center border-white/10">
+              <div className="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto mb-4">
+                <Gift className="w-6 h-6 text-amber-500" />
+              </div>
+              <h3 className="font-bold text-lg mb-1">Free Pro Months</h3>
+              <p className="text-sm text-muted-foreground">
+                Get 1 month of free Pro for every friend who subscribes. Stack unlimited free months.
+              </p>
+            </Card>
+            <Card className="p-6 text-center border-white/10">
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Star className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-bold text-lg mb-1">Lifetime Tracking</h3>
+              <p className="text-sm text-muted-foreground">
+                Your referrals are tracked forever. As long as they stay subscribed, you keep earning.
+              </p>
+            </Card>
+          </div>
+
+          <Card className="p-6 bg-gradient-to-br from-green-500/5 to-emerald-500/5 border-green-500/20">
+            <h3 className="font-bold text-lg mb-4 text-center">Affiliate Tiers</h3>
+            <div className="space-y-3">
+              {[
+                { tier: "Starter", referrals: "1-4", commission: "20%", perks: "Free Pro months + commission payouts" },
+                { tier: "Ambassador", referrals: "5-19", commission: "25%", perks: "Higher commission + priority support + badge" },
+                { tier: "Partner", referrals: "20+", commission: "30%", perks: "Top commission + custom landing page + direct contact" },
+              ].map((t) => (
+                <div key={t.tier} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-background/50 rounded-md p-4">
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline" className={
+                      t.tier === "Partner" ? "border-amber-500 text-amber-500" :
+                      t.tier === "Ambassador" ? "border-primary text-primary" :
+                      "border-green-500 text-green-500"
+                    }>
+                      {t.tier}
+                    </Badge>
+                    <span className="text-sm font-medium">{t.referrals} referrals</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="text-sm font-bold text-green-500">{t.commission} commission</span>
+                    <span className="text-xs text-muted-foreground hidden sm:inline">{t.perks}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground text-center mt-4">
+              Want to join the affiliate program? Use the "Affiliate / Partnership" category in our <a href="/#suggestions" className="text-primary hover:underline">suggestion form</a> or email <a href="mailto:support@crucible.dev" className="text-primary hover:underline">support@crucible.dev</a>.
+            </p>
+          </Card>
         </motion.div>
 
         {/* Prize Fund Tracker */}

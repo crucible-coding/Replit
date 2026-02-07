@@ -122,6 +122,16 @@ export const contestSeasons = pgTable("contest_seasons", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Suggestions / Feedback
+export const suggestions = pgTable("suggestions", {
+  id: serial("id").primaryKey(),
+  name: text("name"),
+  email: text("email").notNull(),
+  message: text("message").notNull(),
+  category: text("category").notNull().default("general"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === RELATIONS ===
 
 export const challengesRelations = relations(challenges, ({ many }) => ({
@@ -183,6 +193,7 @@ export const insertFaucetWalletSchema = createInsertSchema(faucetWallets).omit({
 export const insertFaucetRollSchema = createInsertSchema(faucetRolls).omit({ id: true, createdAt: true, status: true });
 export const insertFaucetStakeSchema = createInsertSchema(faucetStakes).omit({ id: true, stakedAt: true, lastRewardAt: true, unstakedAt: true });
 export const insertContestSeasonSchema = createInsertSchema(contestSeasons).omit({ id: true, createdAt: true });
+export const insertSuggestionSchema = createInsertSchema(suggestions).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -206,6 +217,8 @@ export type FaucetStake = typeof faucetStakes.$inferSelect;
 export type InsertFaucetStake = z.infer<typeof insertFaucetStakeSchema>;
 export type ContestSeason = typeof contestSeasons.$inferSelect;
 export type InsertContestSeason = z.infer<typeof insertContestSeasonSchema>;
+export type Suggestion = typeof suggestions.$inferSelect;
+export type InsertSuggestion = z.infer<typeof insertSuggestionSchema>;
 
 // Request types
 export type CreateChallengeRequest = InsertChallenge;
