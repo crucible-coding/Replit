@@ -17,9 +17,20 @@ Crucible is a monetizable competitive coding platform where users solve programm
 ## Grand Prize Contest
 
 First 3 people to complete ALL 30 challenges with 90%+ AI scores win cash prizes:
+
+### Base Tier (< 10 subscribers)
 - **1st Place:** $1,500
 - **2nd Place:** $750  
 - **3rd Place:** $500
+- **Total:** $2,750
+
+### High Tier (10+ subscribers - auto-upgrades)
+- **1st Place:** $5,000
+- **2nd Place:** $3,000
+- **3rd Place:** $2,000
+- **Total:** $10,000
+
+Prize tier is dynamic and shown on leaderboard, landing page, dashboard, and referral page via `/api/contest/prize-tier` endpoint.
 
 ## Challenge Stats
 

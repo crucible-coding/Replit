@@ -18,6 +18,14 @@ export default function Referral() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
+  type PrizeTierData = {
+    current: "base" | "high";
+    activeSubscribers: number;
+    threshold: number;
+    currentPrizes: { first: number; second: number; third: number; total: number };
+  };
+  const { data: prizeTier } = useQuery<PrizeTierData>({ queryKey: ["/api/contest/prize-tier"] });
+
   const { data: referralData } = useQuery<{ 
     referralCode: string; 
     referralCount: number; 
@@ -396,7 +404,7 @@ export default function Referral() {
           </h3>
           <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
             The first 3 to complete ALL 30 challenges with 90%+ scores win cash prizes every season.
-            1st place wins $1,500. Who needs college when you got Crucible?
+            1st place wins ${(prizeTier?.currentPrizes.first || 1500).toLocaleString()}. Who needs college when you got Crucible?
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <div className="bg-background/50 rounded-lg px-6 py-3">
@@ -408,19 +416,19 @@ export default function Referral() {
               <div className="text-xs text-muted-foreground">Min Score</div>
             </div>
             <div className="bg-background/50 rounded-lg px-6 py-3">
-              <div className="text-2xl font-bold text-green-500">$1.5K</div>
+              <div className="text-2xl font-bold text-green-500">${((prizeTier?.currentPrizes.first || 1500) / 1000).toFixed(1)}K</div>
               <div className="text-xs text-muted-foreground">Cash Prize</div>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30 px-4 py-2">
-              <Crown className="w-4 h-4 mr-2" /> 1st: $1,500
+              <Crown className="w-4 h-4 mr-2" /> 1st: ${(prizeTier?.currentPrizes.first || 1500).toLocaleString()}
             </Badge>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 px-4 py-2">
-              2nd: $750
+              2nd: ${(prizeTier?.currentPrizes.second || 750).toLocaleString()}
             </Badge>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 px-4 py-2">
-              3rd: $500
+              3rd: ${(prizeTier?.currentPrizes.third || 500).toLocaleString()}
             </Badge>
           </div>
         </motion.div>

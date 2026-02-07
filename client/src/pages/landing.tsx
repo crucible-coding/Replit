@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout";
-import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail, MessageSquare, Send, Star } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail, MessageSquare, Send, Star, TrendingUp } from "lucide-react";
 import { SiGoogle, SiApple, SiGithub } from "react-icons/si";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,16 @@ export default function Landing() {
   const [, setLocation] = useLocation();
   
   const { toast } = useToast();
+  
+  type PrizeTierData = {
+    current: "base" | "high";
+    activeSubscribers: number;
+    threshold: number;
+    currentPrizes: { first: number; second: number; third: number; total: number };
+    highPrizes: { first: number; second: number; third: number; total: number };
+  };
+  const { data: prizeTier } = useQuery<PrizeTierData>({ queryKey: ["/api/contest/prize-tier"] });
+
   const [suggestionName, setSuggestionName] = useState("");
   const [suggestionEmail, setSuggestionEmail] = useState("");
   const [suggestionMessage, setSuggestionMessage] = useState("");
@@ -458,19 +468,44 @@ export default function Landing() {
                 </div>
                 <div className="text-3xl mb-2 mt-2"><Crown className="w-8 h-8 text-yellow-500 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-400">1st Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$1,500 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1" data-testid="text-landing-first-prize">
+                  ${(prizeTier?.currentPrizes.first || 1500).toLocaleString()} Prize
+                </p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
                 <div className="text-3xl mb-2"><Star className="w-7 h-7 text-gray-300 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-gray-300">2nd Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$750 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1" data-testid="text-landing-second-prize">
+                  ${(prizeTier?.currentPrizes.second || 750).toLocaleString()} Prize
+                </p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
                 <div className="text-3xl mb-2"><Star className="w-7 h-7 text-amber-600 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-600">3rd Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$500 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1" data-testid="text-landing-third-prize">
+                  ${(prizeTier?.currentPrizes.third || 500).toLocaleString()} Prize
+                </p>
               </div>
             </div>
+            {prizeTier && prizeTier.current === "base" && (
+              <div className="max-w-md mx-auto mb-4">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4 text-amber-400" />
+                  <span className="text-sm text-amber-300 font-medium">
+                    Prize pool grows to ${prizeTier.highPrizes.total.toLocaleString()} at {prizeTier.threshold} subscribers
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-amber-500 transition-all duration-1000"
+                    style={{ width: `${Math.min((prizeTier.activeSubscribers / prizeTier.threshold) * 100, 100)}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {prizeTier.activeSubscribers} / {prizeTier.threshold} subscribers
+                </p>
+              </div>
+            )}
             <p className="text-sm text-muted-foreground italic">
               "Who needs college when you got Crucible?"
             </p>

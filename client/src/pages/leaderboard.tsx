@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Crown, Trophy, Target, Clock, Flame, Award, CheckCircle, Star } from "lucide-react";
+import { Crown, Trophy, Target, Clock, Flame, Award, CheckCircle, Star, TrendingUp, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,15 @@ type Racer = {
   bestScore: number;
 };
 
+type PrizeTier = {
+  current: "base" | "high";
+  activeSubscribers: number;
+  threshold: number;
+  basePrizes: { first: number; second: number; third: number; total: number };
+  highPrizes: { first: number; second: number; third: number; total: number };
+  currentPrizes: { first: number; second: number; third: number; total: number };
+};
+
 type RaceData = {
   racers: Racer[];
   season: {
@@ -31,6 +40,7 @@ type RaceData = {
     active: boolean;
     payoutAfter: string | null;
   } | null;
+  prizeTier?: PrizeTier;
 };
 
 type PastWinner = {
@@ -59,6 +69,7 @@ export default function Leaderboard() {
 
   const season = raceData?.season;
   const racers = raceData?.racers || [];
+  const prizeTier = raceData?.prizeTier;
 
   const getDaysRemaining = () => {
     if (!season?.endDate) return null;
@@ -135,6 +146,61 @@ export default function Leaderboard() {
                       </span>
                     </div>
                   )}
+                </div>
+              </Card>
+            )}
+
+            {prizeTier && (
+              <Card className="max-w-4xl mx-auto mb-8 p-5 border-primary/20" data-testid="card-prize-tier">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <TrendingUp className="w-6 h-6 text-primary shrink-0" />
+                      <div>
+                        <h3 className="font-display font-bold">Prize Pool Growth</h3>
+                        <p className="text-xs text-muted-foreground">
+                          More subscribers = bigger prizes for everyone
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium" data-testid="text-subscriber-count">
+                        {prizeTier.activeSubscribers} / {prizeTier.threshold} subscribers
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="w-full h-3 rounded-full bg-muted overflow-hidden">
+                    <motion.div
+                      className={`h-full rounded-full ${prizeTier.current === "high" ? "bg-green-500" : "bg-primary"}`}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min((prizeTier.activeSubscribers / prizeTier.threshold) * 100, 100)}%` }}
+                      transition={{ duration: 1, ease: "easeOut" }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className={`rounded-md p-3 border ${prizeTier.current === "base" ? "border-primary/30 bg-primary/5" : "border-muted"}`}>
+                      <div className="text-xs text-muted-foreground mb-1">Base Tier</div>
+                      <div className="font-bold text-lg" data-testid="text-base-total">${prizeTier.basePrizes.total.toLocaleString()}</div>
+                      <div className="text-xs text-muted-foreground">
+                        ${prizeTier.basePrizes.first.toLocaleString()} / ${prizeTier.basePrizes.second.toLocaleString()} / ${prizeTier.basePrizes.third.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className={`rounded-md p-3 border ${prizeTier.current === "high" ? "border-green-500/30 bg-green-500/5" : "border-muted"}`}>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground mb-1">
+                          {prizeTier.current === "high" ? "Active" : `At ${prizeTier.threshold} subscribers`}
+                        </span>
+                        {prizeTier.current === "high" && <CheckCircle className="w-3 h-3 text-green-500 mb-1" />}
+                      </div>
+                      <div className="font-bold text-lg" data-testid="text-high-total">${prizeTier.highPrizes.total.toLocaleString()}</div>
+                      <div className="text-xs text-muted-foreground">
+                        ${prizeTier.highPrizes.first.toLocaleString()} / ${prizeTier.highPrizes.second.toLocaleString()} / ${prizeTier.highPrizes.third.toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </Card>
             )}

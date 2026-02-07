@@ -563,21 +563,72 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         ? now >= new Date(activeSeason.endDate) && !activeSeason.active
         : false;
 
+      const subscriberResult = await db.execute(sql`
+        SELECT COUNT(*) as count FROM users 
+        WHERE stripe_subscription_id IS NOT NULL
+      `);
+      const activeSubscribers = Number(subscriberResult.rows[0]?.count || 0);
+
+      const prizeTierThreshold = 10;
+      const isHighTier = activeSubscribers >= prizeTierThreshold;
+      const prizeTier = {
+        current: isHighTier ? "high" : "base",
+        activeSubscribers,
+        threshold: prizeTierThreshold,
+        basePrizes: { first: 1500, second: 750, third: 500, total: 2750 },
+        highPrizes: { first: 5000, second: 3000, third: 2000, total: 10000 },
+        currentPrizes: isHighTier
+          ? { first: 5000, second: 3000, third: 2000, total: 10000 }
+          : { first: 1500, second: 750, third: 500, total: 2750 },
+      };
+
       const seasonInfo = activeSeason ? {
         name: activeSeason.name,
         seasonNumber: activeSeason.seasonNumber,
         startDate: activeSeason.startDate,
         endDate: activeSeason.endDate,
-        prizeAmount: activeSeason.prizeAmount,
+        prizeAmount: prizeTier.currentPrizes.total,
         active: activeSeason.active,
         payoutAfter: activeSeason.endDate,
         payoutEligible,
       } : null;
 
-      res.json({ racers, season: seasonInfo });
+      res.json({ racers, season: seasonInfo, prizeTier });
     } catch (error) {
       console.error("Contest race error:", error);
       res.json({ racers: [], season: null });
+    }
+  });
+
+  app.get("/api/contest/prize-tier", async (_req, res) => {
+    try {
+      const subscriberResult = await db.execute(sql`
+        SELECT COUNT(*) as count FROM users 
+        WHERE stripe_subscription_id IS NOT NULL
+      `);
+      const activeSubscribers = Number(subscriberResult.rows[0]?.count || 0);
+      const prizeTierThreshold = 10;
+      const isHighTier = activeSubscribers >= prizeTierThreshold;
+
+      res.json({
+        current: isHighTier ? "high" : "base",
+        activeSubscribers,
+        threshold: prizeTierThreshold,
+        basePrizes: { first: 1500, second: 750, third: 500, total: 2750 },
+        highPrizes: { first: 5000, second: 3000, third: 2000, total: 10000 },
+        currentPrizes: isHighTier
+          ? { first: 5000, second: 3000, third: 2000, total: 10000 }
+          : { first: 1500, second: 750, third: 500, total: 2750 },
+      });
+    } catch (error) {
+      res.json({
+        current: "base",
+        activeSubscribers: 0,
+        threshold: 10,
+        basePrizes: { first: 1500, second: 750, third: 500, total: 2750 },
+        highPrizes: { first: 5000, second: 3000, third: 2000, total: 10000 },
+        currentPrizes: { first: 1500, second: 750, third: 500, total: 2750 },
+      });
     }
   });
 
