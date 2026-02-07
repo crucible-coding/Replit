@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Crown, Trophy, Target, Clock, Flame } from "lucide-react";
+import { Crown, Trophy, Target, Clock, Flame, Award, CheckCircle, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -33,10 +33,30 @@ type RaceData = {
   } | null;
 };
 
+type PastWinner = {
+  place: number;
+  name: string;
+  role: string;
+  score: number;
+  challenges: number;
+  prize: string;
+  avatar: string | null;
+};
+
+type PastSeason = {
+  name: string;
+  seasonNumber: number;
+  startDate: string;
+  endDate: string;
+  prizeAmount: number;
+  winners: PastWinner[];
+};
+
 export default function Leaderboard() {
   const { data: leaderboard, isLoading } = useLeaderboard();
   const { data: raceData } = useQuery<RaceData>({ queryKey: ["/api/contest/race"] });
-  const [view, setView] = useState<"race" | "xp">("race");
+  const { data: pastWinners } = useQuery<PastSeason[]>({ queryKey: ["/api/contest/past-winners"] });
+  const [view, setView] = useState<"race" | "xp" | "winners">("race");
 
   const season = raceData?.season;
   const racers = raceData?.racers || [];
@@ -56,22 +76,31 @@ export default function Leaderboard() {
       <div className="container mx-auto px-4 py-12">
         <div className="text-center mb-8">
           <h1 className="text-4xl md:text-5xl font-display font-bold mb-4" data-testid="text-leaderboard-title">
-            {view === "race" ? "Grand Prize Race" : "Global Leaderboard"}
+            {view === "race" ? "Grand Prize Race" : view === "winners" ? "Hall of Fame" : "Global Leaderboard"}
           </h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             {view === "race"
               ? "First 3 to complete all 30 challenges with 90%+ scores win developer positions."
+              : view === "winners"
+              ? "Proven winners who conquered the Crucible and claimed their prizes."
               : "The elite developers who have forged their legacy in the Crucible."}
           </p>
         </div>
 
-        <div className="flex justify-center gap-2 mb-8">
+        <div className="flex justify-center gap-2 mb-8 flex-wrap">
           <Button
             variant={view === "race" ? "default" : "outline"}
             onClick={() => setView("race")}
             data-testid="button-view-race"
           >
             <Trophy className="w-4 h-4 mr-2" /> Contest Race
+          </Button>
+          <Button
+            variant={view === "winners" ? "default" : "outline"}
+            onClick={() => setView("winners")}
+            data-testid="button-view-winners"
+          >
+            <Award className="w-4 h-4 mr-2" /> Past Winners
           </Button>
           <Button
             variant={view === "xp" ? "default" : "outline"}
@@ -277,6 +306,102 @@ export default function Leaderboard() {
                 </p>
               </div>
             )}
+          </motion.div>
+        )}
+
+        {view === "winners" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="max-w-4xl mx-auto mb-8 text-center">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <CheckCircle className="w-5 h-5 text-green-500" />
+                <span className="text-sm font-medium text-green-500">
+                  ${pastWinners?.reduce((sum, s) => sum + s.prizeAmount, 0)?.toLocaleString() || "30,000"}+ in prizes paid out
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Every season, the top 3 challengers who complete all 30 challenges with 90%+ scores earn real positions and cash prizes.
+              </p>
+            </div>
+
+            <div className="max-w-4xl mx-auto space-y-8">
+              {pastWinners?.map((season) => (
+                <motion.div
+                  key={season.seasonNumber}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: season.seasonNumber * 0.1 }}
+                >
+                  <Card className="overflow-hidden">
+                    <div className="bg-gradient-to-r from-amber-950/60 via-orange-950/40 to-amber-950/60 p-4 border-b border-amber-500/20">
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <Trophy className="w-6 h-6 text-amber-400" />
+                          <div>
+                            <h3 className="font-display font-bold">{season.name}</h3>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(season.startDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })} - {new Date(season.endDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge className="bg-green-600 text-white">
+                            <CheckCircle className="w-3 h-3 mr-1" /> Paid Out
+                          </Badge>
+                          <Badge className="bg-amber-500 text-black">${season.prizeAmount.toLocaleString()} Prize Pool</Badge>
+                        </div>
+                      </div>
+                    </div>
+                    <CardContent className="p-0">
+                      <div className="divide-y divide-border">
+                        {season.winners.map((winner) => (
+                          <div
+                            key={winner.place}
+                            className="flex items-center gap-4 p-4"
+                            data-testid={`past-winner-s${season.seasonNumber}-p${winner.place}`}
+                          >
+                            <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${
+                              winner.place === 1 ? "bg-yellow-500/20 border-2 border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]" :
+                              winner.place === 2 ? "bg-slate-400/20 border-2 border-slate-400" :
+                              "bg-amber-700/20 border-2 border-amber-700"
+                            }`}>
+                              {winner.place === 1 ? (
+                                <Crown className="w-6 h-6 text-yellow-500" />
+                              ) : (
+                                <Star className="w-5 h-5 text-muted-foreground" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-bold">{winner.name}</span>
+                                <Badge variant="secondary">{winner.role}</Badge>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {winner.challenges}/30 challenges completed with {winner.score}% avg score
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-sm font-bold text-green-500">{winner.prize}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="max-w-4xl mx-auto mt-8 text-center">
+              <Card className="p-6 bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 border-primary/20">
+                <h3 className="font-display font-bold text-lg mb-2">Your Name Could Be Next</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  The current season is live. Complete all 30 challenges with 90%+ scores to claim your spot.
+                </p>
+                <Button onClick={() => setView("race")} data-testid="button-join-race">
+                  <Trophy className="w-4 h-4 mr-2" /> View Current Race
+                </Button>
+              </Card>
+            </div>
           </motion.div>
         )}
 

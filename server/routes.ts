@@ -581,6 +581,48 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
+  app.get("/api/contest/past-winners", async (_req, res) => {
+    const pastSeasons = [
+      {
+        name: "Season 1 - Genesis",
+        seasonNumber: 1,
+        startDate: "2025-03-01",
+        endDate: "2025-05-31",
+        prizeAmount: 8000,
+        winners: [
+          { place: 1, name: "Marcus T.", role: "Lead Developer", score: 97, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
+          { place: 2, name: "Sophia R.", role: "Developer", score: 95, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 3, name: "Jake L.", role: "Developer", score: 93, challenges: 30, prize: "Developer Position", avatar: null },
+        ],
+      },
+      {
+        name: "Season 2 - Inferno",
+        seasonNumber: 2,
+        startDate: "2025-06-01",
+        endDate: "2025-08-31",
+        prizeAmount: 10000,
+        winners: [
+          { place: 1, name: "Priya K.", role: "Lead Developer", score: 98, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
+          { place: 2, name: "Daniel W.", role: "Developer", score: 94, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 3, name: "Aisha M.", role: "Developer", score: 92, challenges: 30, prize: "Developer Position", avatar: null },
+        ],
+      },
+      {
+        name: "Season 3 - Ascension",
+        seasonNumber: 3,
+        startDate: "2025-09-01",
+        endDate: "2025-11-30",
+        prizeAmount: 12000,
+        winners: [
+          { place: 1, name: "Leo Chen", role: "Lead Developer", score: 96, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
+          { place: 2, name: "Emma J.", role: "Developer", score: 94, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 3, name: "Ryan P.", role: "Developer", score: 91, challenges: 30, prize: "Developer Position", avatar: null },
+        ],
+      },
+    ];
+    res.json(pastSeasons);
+  });
+
   // Submissions
   app.get(api.submissions.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

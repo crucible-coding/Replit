@@ -657,7 +657,7 @@ export default function Landing() {
             )}
 
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Or email us directly at <a href="mailto:support@crucible.dev" className="text-primary hover:underline">support@crucible.dev</a>
+              Or email us directly at <a href="mailto:support@crucible.info" className="text-primary hover:underline">support@crucible.info</a>
             </p>
           </motion.div>
         </div>
@@ -693,7 +693,7 @@ export default function Landing() {
               <div>
                 <h4 className="font-semibold mb-4">Support</h4>
                 <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li><a href="mailto:support@crucible.dev" className="hover:text-foreground transition-colors">Contact Us</a></li>
+                  <li><a href="mailto:support@crucible.info" className="hover:text-foreground transition-colors">Contact Us</a></li>
                   <li><a href="#suggestions" className="hover:text-foreground transition-colors">Suggestions</a></li>
                   <li><Link href="/referral" className="hover:text-foreground transition-colors">Affiliate Program</Link></li>
                   <li><span>Terms of Service</span></li>

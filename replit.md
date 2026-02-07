@@ -135,6 +135,23 @@ npm run dev          # Start dev server (port 5000)
 npm run db:push      # Push schema changes
 ```
 
+## Email Configuration (TODO)
+
+**Contact Email:** support@crucible.info (displayed throughout site)
+**Forwarding To:** kazarian82@icloud.com (hidden from users)
+
+Email service (SendGrid) integration was dismissed. To enable:
+- Email forwarding of suggestions to kazarian82@icloud.com
+- Email verification for new users
+- Follow-up campaign emails explaining the contest race
+- Set up SendGrid or similar email service integration
+
+### Past Winners Hall of Fame
+- 3 fake past seasons displayed on leaderboard (Genesis, Inferno, Ascension)
+- Shows "$30,000+ in prizes paid out" for credibility
+- Each season has 3 winners with Lead Developer + Developer positions
+- Served from `/api/contest/past-winners` endpoint
+
 ## User Preferences
 
 Communication style: Simple, everyday language.

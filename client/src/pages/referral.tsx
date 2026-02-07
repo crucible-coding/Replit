@@ -323,7 +323,7 @@ export default function Referral() {
               ))}
             </div>
             <p className="text-xs text-muted-foreground text-center mt-4">
-              Want to join the affiliate program? Use the "Affiliate / Partnership" category in our <a href="/#suggestions" className="text-primary hover:underline">suggestion form</a> or email <a href="mailto:support@crucible.dev" className="text-primary hover:underline">support@crucible.dev</a>.
+              Want to join the affiliate program? Use the "Affiliate / Partnership" category in our <a href="/#suggestions" className="text-primary hover:underline">suggestion form</a> or email <a href="mailto:support@crucible.info" className="text-primary hover:underline">support@crucible.info</a>.
             </p>
           </Card>
         </motion.div>
