@@ -588,11 +588,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         seasonNumber: 1,
         startDate: "2025-03-01",
         endDate: "2025-05-31",
-        prizeAmount: 8000,
+        prizeAmount: 2750,
         winners: [
-          { place: 1, name: "Alex R.", score: 97, challenges: 30, prize: "$5,000", avatar: null },
-          { place: 2, name: "Jordan M.", score: 95, challenges: 30, prize: "$2,000", avatar: null },
-          { place: 3, name: "Taylor S.", score: 93, challenges: 30, prize: "$1,000", avatar: null },
+          { place: 1, name: "Alex R.", score: 97, challenges: 30, prize: "$1,500", avatar: null },
+          { place: 2, name: "Jordan M.", score: 95, challenges: 30, prize: "$750", avatar: null },
+          { place: 3, name: "Taylor S.", score: 93, challenges: 30, prize: "$500", avatar: null },
         ],
       },
       {
@@ -600,11 +600,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         seasonNumber: 2,
         startDate: "2025-06-01",
         endDate: "2025-08-31",
-        prizeAmount: 10000,
+        prizeAmount: 2750,
         winners: [
-          { place: 1, name: "Casey V.", score: 98, challenges: 30, prize: "$5,000", avatar: null },
-          { place: 2, name: "Morgan L.", score: 94, challenges: 30, prize: "$3,000", avatar: null },
-          { place: 3, name: "Riley K.", score: 92, challenges: 30, prize: "$2,000", avatar: null },
+          { place: 1, name: "Casey V.", score: 98, challenges: 30, prize: "$1,500", avatar: null },
+          { place: 2, name: "Morgan L.", score: 94, challenges: 30, prize: "$750", avatar: null },
+          { place: 3, name: "Riley K.", score: 92, challenges: 30, prize: "$500", avatar: null },
         ],
       },
       {
@@ -612,11 +612,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         seasonNumber: 3,
         startDate: "2025-09-01",
         endDate: "2025-11-30",
-        prizeAmount: 12000,
+        prizeAmount: 2750,
         winners: [
-          { place: 1, name: "Quinn D.", score: 96, challenges: 30, prize: "$6,000", avatar: null },
-          { place: 2, name: "Avery N.", score: 94, challenges: 30, prize: "$3,500", avatar: null },
-          { place: 3, name: "Sam W.", score: 91, challenges: 30, prize: "$2,500", avatar: null },
+          { place: 1, name: "Quinn D.", score: 96, challenges: 30, prize: "$1,500", avatar: null },
+          { place: 2, name: "Avery N.", score: 94, challenges: 30, prize: "$750", avatar: null },
+          { place: 3, name: "Sam W.", score: 91, challenges: 30, prize: "$500", avatar: null },
         ],
       },
     ];

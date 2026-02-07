@@ -458,17 +458,17 @@ export default function Landing() {
                 </div>
                 <div className="text-3xl mb-2 mt-2"><Crown className="w-8 h-8 text-yellow-500 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-400">1st Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$6,000 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$1,500 Prize</p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
                 <div className="text-3xl mb-2"><Star className="w-7 h-7 text-gray-300 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-gray-300">2nd Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$3,500 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$750 Prize</p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
                 <div className="text-3xl mb-2"><Star className="w-7 h-7 text-amber-600 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-600">3rd Place</h4>
-                <p className="text-green-400 font-bold text-sm mt-1">$2,500 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$500 Prize</p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground italic">

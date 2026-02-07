@@ -72,13 +72,13 @@ export default function Dashboard() {
                       <Badge className="bg-amber-500 text-black">
                         <Crown className="w-3 h-3 mr-1" /> Grand Prize - Quarterly
                       </Badge>
-                      <Badge variant="outline" className="border-green-500/50 text-green-400">$6,000 Cash</Badge>
+                      <Badge variant="outline" className="border-green-500/50 text-green-400">$1,500 Cash</Badge>
                     </div>
                     <h3 className="font-display font-bold text-lg mt-1">Win Cash Prizes</h3>
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground flex-1 text-center sm:text-left">
-                  Complete ALL 30 challenges with 90%+ AI scores. First 3 winners take home cash prizes. 1st place wins $6,000. Contest resets every 3 months.
+                  Complete ALL 30 challenges with 90%+ AI scores. First 3 winners take home cash prizes. 1st place wins $1,500. Contest resets every 3 months.
                 </p>
                 <Link href="/pricing">
                   <Button variant="outline" className="border-amber-500/50 text-amber-400 shrink-0" data-testid="button-contest-details">

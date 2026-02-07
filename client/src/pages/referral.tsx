@@ -396,7 +396,7 @@ export default function Referral() {
           </h3>
           <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
             The first 3 to complete ALL 30 challenges with 90%+ scores win cash prizes every season.
-            1st place wins $6,000. Who needs college when you got Crucible?
+            1st place wins $1,500. Who needs college when you got Crucible?
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <div className="bg-background/50 rounded-lg px-6 py-3">
@@ -408,19 +408,19 @@ export default function Referral() {
               <div className="text-xs text-muted-foreground">Min Score</div>
             </div>
             <div className="bg-background/50 rounded-lg px-6 py-3">
-              <div className="text-2xl font-bold text-green-500">$5K</div>
+              <div className="text-2xl font-bold text-green-500">$1.5K</div>
               <div className="text-xs text-muted-foreground">Cash Prize</div>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30 px-4 py-2">
-              <Crown className="w-4 h-4 mr-2" /> 1st: $6,000
+              <Crown className="w-4 h-4 mr-2" /> 1st: $1,500
             </Badge>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 px-4 py-2">
-              2nd: $3,500
+              2nd: $750
             </Badge>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 px-4 py-2">
-              3rd: $2,500
+              3rd: $500
             </Badge>
           </div>
         </motion.div>
