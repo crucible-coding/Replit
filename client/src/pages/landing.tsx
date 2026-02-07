@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/layout";
-import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail, MessageSquare, Send } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Globe, Terminal, Crown, Zap, Check, Users, Swords, Mail, MessageSquare, Send, Star } from "lucide-react";
 import { SiGoogle, SiApple, SiGithub } from "react-icons/si";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -375,7 +375,7 @@ export default function Landing() {
                     "All 30 Challenges (Easy, Medium, Hard)",
                     "Detailed AI code reviews with feedback",
                     "Priority grading queue",
-                    "Contest eligibility for developer positions",
+                    "Contest eligibility for cash prizes",
                     "Pro badge on leaderboard",
                     "Private Discord community access"
                   ].map(f => (
@@ -446,30 +446,29 @@ export default function Landing() {
               <Crown className="w-3 h-3 mr-1" /> Grand Prize Contest
             </Badge>
             <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
-              Win a Developer Position
+              Win Cash Prizes
             </h2>
             <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-              The first 3 people to complete ALL 30 challenges with 90%+ AI scores become Crucible developers.
+              The first 3 people to complete ALL 30 challenges with 90%+ AI scores win cash prizes every season.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto mb-8">
               <div className="bg-black/20 rounded-xl p-6 border border-amber-500/20 relative overflow-visible">
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Badge className="bg-green-500 text-white px-3 font-bold">$5,000 CASH</Badge>
+                  <Badge className="bg-green-500 text-white px-3 font-bold">GRAND PRIZE</Badge>
                 </div>
-                <div className="text-3xl mb-2 mt-2">🥇</div>
+                <div className="text-3xl mb-2 mt-2"><Crown className="w-8 h-8 text-yellow-500 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-400">1st Place</h4>
-                <p className="text-muted-foreground text-sm">Lead Developer</p>
-                <p className="text-green-400 font-bold text-sm mt-1">+ $5,000 Prize</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$6,000 Prize</p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
-                <div className="text-3xl mb-2">🥈</div>
+                <div className="text-3xl mb-2"><Star className="w-7 h-7 text-gray-300 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-gray-300">2nd Place</h4>
-                <p className="text-muted-foreground text-sm">Developer</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$3,500 Prize</p>
               </div>
               <div className="bg-black/20 rounded-xl p-6 border border-white/10">
-                <div className="text-3xl mb-2">🥉</div>
+                <div className="text-3xl mb-2"><Star className="w-7 h-7 text-amber-600 mx-auto" /></div>
                 <h4 className="font-bold text-lg text-amber-600">3rd Place</h4>
-                <p className="text-muted-foreground text-sm">Developer</p>
+                <p className="text-green-400 font-bold text-sm mt-1">$2,500 Prize</p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground italic">

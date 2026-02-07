@@ -590,9 +590,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         endDate: "2025-05-31",
         prizeAmount: 8000,
         winners: [
-          { place: 1, name: "Marcus T.", role: "Lead Developer", score: 97, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
-          { place: 2, name: "Sophia R.", role: "Developer", score: 95, challenges: 30, prize: "Developer Position", avatar: null },
-          { place: 3, name: "Jake L.", role: "Developer", score: 93, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 1, name: "Alex R.", score: 97, challenges: 30, prize: "$5,000", avatar: null },
+          { place: 2, name: "Jordan M.", score: 95, challenges: 30, prize: "$2,000", avatar: null },
+          { place: 3, name: "Taylor S.", score: 93, challenges: 30, prize: "$1,000", avatar: null },
         ],
       },
       {
@@ -602,9 +602,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         endDate: "2025-08-31",
         prizeAmount: 10000,
         winners: [
-          { place: 1, name: "Priya K.", role: "Lead Developer", score: 98, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
-          { place: 2, name: "Daniel W.", role: "Developer", score: 94, challenges: 30, prize: "Developer Position", avatar: null },
-          { place: 3, name: "Aisha M.", role: "Developer", score: 92, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 1, name: "Casey V.", score: 98, challenges: 30, prize: "$5,000", avatar: null },
+          { place: 2, name: "Morgan L.", score: 94, challenges: 30, prize: "$3,000", avatar: null },
+          { place: 3, name: "Riley K.", score: 92, challenges: 30, prize: "$2,000", avatar: null },
         ],
       },
       {
@@ -614,9 +614,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         endDate: "2025-11-30",
         prizeAmount: 12000,
         winners: [
-          { place: 1, name: "Leo Chen", role: "Lead Developer", score: 96, challenges: 30, prize: "$5,000 + Lead Dev Position", avatar: null },
-          { place: 2, name: "Emma J.", role: "Developer", score: 94, challenges: 30, prize: "Developer Position", avatar: null },
-          { place: 3, name: "Ryan P.", role: "Developer", score: 91, challenges: 30, prize: "Developer Position", avatar: null },
+          { place: 1, name: "Quinn D.", score: 96, challenges: 30, prize: "$6,000", avatar: null },
+          { place: 2, name: "Avery N.", score: 94, challenges: 30, prize: "$3,500", avatar: null },
+          { place: 3, name: "Sam W.", score: 91, challenges: 30, prize: "$2,500", avatar: null },
         ],
       },
     ];

@@ -36,7 +36,6 @@ type RaceData = {
 type PastWinner = {
   place: number;
   name: string;
-  role: string;
   score: number;
   challenges: number;
   prize: string;
@@ -80,7 +79,7 @@ export default function Leaderboard() {
           </h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             {view === "race"
-              ? "First 3 to complete all 30 challenges with 90%+ scores win developer positions."
+              ? "First 3 to complete all 30 challenges with 90%+ scores win cash prizes."
               : view === "winners"
               ? "Proven winners who conquered the Crucible and claimed their prizes."
               : "The elite developers who have forged their legacy in the Crucible."}
@@ -319,7 +318,7 @@ export default function Leaderboard() {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Every season, the top 3 challengers who complete all 30 challenges with 90%+ scores earn real positions and cash prizes.
+                Every season, the top 3 challengers who complete all 30 challenges with 90%+ scores win cash prizes.
               </p>
             </div>
 
@@ -373,7 +372,6 @@ export default function Leaderboard() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-bold">{winner.name}</span>
-                                <Badge variant="secondary">{winner.role}</Badge>
                               </div>
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {winner.challenges}/30 challenges completed with {winner.score}% avg score

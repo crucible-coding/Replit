@@ -16,10 +16,10 @@ Crucible is a monetizable competitive coding platform where users solve programm
 
 ## Grand Prize Contest
 
-First 3 people to complete ALL 30 challenges with 90%+ AI scores win developer positions:
-- **1st Place:** Lead Developer
-- **2nd Place:** Developer  
-- **3rd Place:** Developer
+First 3 people to complete ALL 30 challenges with 90%+ AI scores win cash prizes:
+- **1st Place:** $6,000
+- **2nd Place:** $3,500  
+- **3rd Place:** $2,500
 
 ## Challenge Stats
 
@@ -149,7 +149,7 @@ Email service (SendGrid) integration was dismissed. To enable:
 ### Past Winners Hall of Fame
 - 3 fake past seasons displayed on leaderboard (Genesis, Inferno, Ascension)
 - Shows "$30,000+ in prizes paid out" for credibility
-- Each season has 3 winners with Lead Developer + Developer positions
+- Each season has 3 winners with cash prizes
 - Served from `/api/contest/past-winners` endpoint
 
 ## User Preferences
