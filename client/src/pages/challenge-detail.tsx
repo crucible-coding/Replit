@@ -172,7 +172,7 @@ export default function ChallengeDetail() {
     <Layout>
       {/* Result Dialog with Share Buttons */}
       <Dialog open={resultDialog?.open || false} onOpenChange={(open) => !open && setResultDialog(null)}>
-        <DialogContent className="max-w-md text-center">
+        <DialogContent className="max-w-md w-[calc(100vw-2rem)] text-center max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display">
               {resultDialog?.passed ? "Challenge Completed!" : "Keep Trying!"}
