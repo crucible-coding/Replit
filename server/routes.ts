@@ -9,7 +9,7 @@ import { gradeSubmission } from "./aiGrader";
 import { z } from "zod";
 import { db } from "./db";
 import { users, globalChatMessages, faucetWallets, faucetRolls, faucetStakes, contestSeasons, submissions, suggestions } from "@shared/schema";
-import { eq, sql, desc, and } from "drizzle-orm";
+import { eq, sql, desc, and, gt } from "drizzle-orm";
 import crypto from "crypto";
 import path from "path";
 import fs from "fs";
@@ -685,6 +685,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     try {
       const { challengeId, content, typedCharCount, pastedCharCount, timeSpentSeconds } = req.body;
       const userId = req.user.claims.sub;
+
+      // Prevent duplicate submissions within 10 seconds
+      const recentSubmissions = await db.select().from(submissions)
+        .where(and(
+          eq(submissions.userId, userId),
+          eq(submissions.challengeId, challengeId),
+          gt(submissions.createdAt, new Date(Date.now() - 10000))
+        ))
+        .limit(1);
+      if (recentSubmissions.length > 0) {
+        return res.status(429).json({ message: "Please wait before submitting again" });
+      }
       
       // Validate content
       if (!content || typeof content !== 'string') {

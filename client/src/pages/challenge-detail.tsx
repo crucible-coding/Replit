@@ -122,6 +122,8 @@ export default function ChallengeDetail() {
   }
 
   const handleSubmit = () => {
+    if (isSubmitting) return;
+
     if (isPremiumLocked) {
       setLocation("/pricing");
       return;
@@ -138,7 +140,6 @@ export default function ChallengeDetail() {
       challengeId: challenge.id, 
       content,
       userId: "",
-      // Anti-cheat data
       typedCharCount: stats.typedCharCount,
       pastedCharCount: stats.pastedCharCount,
       timeSpentSeconds: stats.timeSpentSeconds
